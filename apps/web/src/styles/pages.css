@@ -1,0 +1,240 @@
+.page-shell {
+  width: min(1120px, calc(100% - 40px));
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 48px 0;
+}
+
+.home-shell {
+  display: grid;
+  place-items: center;
+}
+
+.home-card,
+.phone-card {
+  width: min(100%, 560px);
+  padding: clamp(28px, 6vw, 56px);
+  border: 1px solid var(--nexplay-border);
+  border-radius: 28px;
+  background: var(--nexplay-surface);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 35%);
+}
+
+.home-card {
+  text-align: center;
+}
+
+.brand-mark {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 28px;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--nexplay-accent);
+  color: var(--nexplay-accent-ink);
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.create-button {
+  width: min(100%, 280px);
+}
+
+.home-footnote {
+  margin: 28px 0 0;
+  color: var(--nexplay-text-muted);
+  font-size: 15px;
+}
+
+.room-shell {
+  padding-top: 24px;
+}
+
+.room-shell .brand-header {
+  margin-bottom: clamp(36px, 8vh, 80px);
+}
+
+.room-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.78fr);
+  gap: clamp(32px, 7vw, 88px);
+  align-items: start;
+}
+
+.room-main h1 {
+  max-width: 600px;
+}
+
+.room-code {
+  margin: 28px 0;
+  color: var(--nexplay-accent);
+  font-size: clamp(56px, 11vw, 96px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.qr-card {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 22px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #fff;
+  color: #14251c;
+}
+
+.qr-card svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.qr-title {
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+
+.join-link {
+  overflow-wrap: anywhere;
+  color: #173c2c;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.room-sidebar {
+  padding-top: 12px;
+}
+
+.connection-note {
+  margin-bottom: 20px;
+  color: var(--nexplay-text-muted);
+  line-height: 1.6;
+}
+
+.closed-panel {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--nexplay-error-border);
+  border-radius: 16px;
+  background: var(--nexplay-error-surface);
+}
+
+.closed-panel h2 {
+  margin-bottom: 8px;
+}
+
+.closed-panel p {
+  color: var(--nexplay-error);
+}
+
+.phone-shell {
+  width: min(100% - 32px, 560px);
+  padding-top: 24px;
+}
+
+.phone-shell .brand-header {
+  margin-bottom: 20px;
+}
+
+.phone-card {
+  width: 100%;
+  padding: clamp(24px, 6vw, 40px);
+}
+
+.phone-card h1 {
+  font-size: clamp(36px, 10vw, 50px);
+}
+
+.phone-card .intro {
+  font-size: 16px;
+}
+
+.phone-card form {
+  display: grid;
+  gap: 10px;
+}
+
+.phone-card label {
+  margin-top: 8px;
+  color: var(--nexplay-text);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.phone-card input,
+.phone-card select {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 2px solid var(--nexplay-border);
+  border-radius: 12px;
+  background: var(--nexplay-surface-input);
+  color: var(--nexplay-text);
+}
+
+.phone-card input#room-code {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.phone-card form .primary-button {
+  margin-top: 12px;
+}
+
+.phone-card .player-panel {
+  margin: 24px 0;
+  padding: 18px;
+}
+
+.phone-card .player-card {
+  flex-wrap: wrap;
+}
+
+.phone-card .connection-label {
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .page-shell {
+    width: min(100% - 32px, 560px);
+    padding-top: 24px;
+    padding-bottom: 32px;
+  }
+
+  .room-layout {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .room-shell .brand-header {
+    margin-bottom: 40px;
+  }
+
+  .room-code {
+    font-size: clamp(48px, 15vw, 76px);
+  }
+
+  .qr-card {
+    width: 100%;
+    gap: 14px;
+  }
+
+  .qr-card svg {
+    width: 132px;
+    height: 132px;
+  }
+}
+
+@media (max-width: 420px) {
+  .player-card {
+    flex-wrap: wrap;
+  }
+
+  .connection-label {
+    width: 100%;
+    margin-left: 54px;
+  }
+}
