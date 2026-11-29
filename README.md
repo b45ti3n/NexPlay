@@ -61,9 +61,10 @@ pnpm install
 pnpm dev
 ```
 
-This starts the frontend in Vite's development mode. Open
-[`http://localhost:5173`](http://localhost:5173); if that port is already in
-use, Vite will print the available URL in the terminal.
+This starts the frontend and the Socket.IO server. Open the Vite URL (usually
+[`http://localhost:5173`](http://localhost:5173)); if that port is already in
+use, Vite will print the available URL in the terminal. To join from a phone,
+open the network URL printed by Vite on a device on the same Wi-Fi.
 
 ## Tests
 
@@ -78,7 +79,8 @@ _todo_
 
 ## Documentation
 
-_todo_
+- [Local development: start the backend and frontend, then create a room](docs/LOCAL_DEVELOPMENT.md)
+- [Realtime protocol](docs/protocol.md)
 
 ## Contributing
 
