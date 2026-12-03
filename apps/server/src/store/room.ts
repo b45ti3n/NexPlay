@@ -23,10 +23,11 @@ export type PlayerSeat = {
 
 export class Room {
   readonly code: RoomCode;
+  rev = 0;
   phase: RoomPhase = "lobby";
 
   consoleSocketId: string | null;
-  readonly consoleToken: string | null;
+  readonly consoleToken: string;
   consoleTimeout: NodeJS.Timeout | null = null;
 
   readonly players = new Map<PlayerId, PlayerSeat>();
@@ -34,6 +35,8 @@ export class Room {
 
   selectedGameId: string | null = null;
   game: { id: string; startedAt: number } | null = null;
+  results: null = null;
+  notice: null = null;
 
   idleTimeout: NodeJS.Timeout | null = null;
 
@@ -43,11 +46,11 @@ export class Room {
     code: string,
     consoleSocketId: string,
     onClose: (room: Room) => void,
+    consoleToken: string,
   ) {
     this.code = code;
     this.consoleSocketId = consoleSocketId;
-    this.consoleToken = "";
-    // TODO: generate unique console token
+    this.consoleToken = consoleToken;
     this.onClose = onClose;
     this.touch();
   }

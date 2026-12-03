@@ -6,7 +6,7 @@ import { type PlayerSeat, Room } from "./room.js";
 const a11y = { largeText: false, reduceFlashing: false, noVibration: false };
 
 function makeRoom(onClose = vi.fn()) {
-  return new Room("ABCDE", "console-socket", onClose);
+  return new Room("ABCDE", "console-socket", onClose, "console-token");
 }
 
 function makeSeat(overrides: Partial<PlayerSeat> = {}): PlayerSeat {
