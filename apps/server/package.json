@@ -19,6 +19,8 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "fastify": "^5.12.8"
+    "@nexplay/protocol": "workspace:*",
+    "fastify": "^5.12.8",
+    "socket.io": "^4.8.4"
   }
 }
