@@ -1,0 +1,97 @@
+import { TIMEOUTS } from "@nexplay/protocol";
+import { AccessibilityLink } from "../components/AccessibilityLink";
+import { BrandLogo } from "../components/BrandLogo";
+import { FullscreenButton } from "../components/FullscreenButton";
+import { LobbyPlayerList } from "../components/LobbyPlayerList";
+import { RoomCodePanel } from "../components/RoomCodePanel";
+import type { LobbySession } from "../lib/lobby";
+
+type LobbyPageProps = {
+  session: LobbySession;
+};
+
+function connectionLabel(session: LobbySession) {
+  if (session.connection === "closed") return "Salon fermé";
+  if (session.connection === "disconnected") return "Connexion interrompue";
+  if (session.connection === "mock") return "Mode démonstration";
+  return "En direct";
+}
+
+export function LobbyPage({ session }: LobbyPageProps) {
+  const inactivityMinutes = TIMEOUTS.idleTimeoutMs / 60_000;
+  const connectedPlayers = session.room.players.filter(
+    (player) => player.connected,
+  ).length;
+  const roomPhaseLabel =
+    connectedPlayers === 0
+      ? "En attente des joueurs"
+      : `${connectedPlayers} joueur${connectedPlayers === 1 ? "" : "s"} connecté${connectedPlayers === 1 ? "" : "s"}`;
+
+  return (
+    <div className="app-shell">
+      <header className="site-header">
+        <BrandLogo className="brand-logo" />
+        <div className="header-actions">
+          <span
+            className={`connection-badge connection-badge-${session.connection}`}
+          >
+            <span aria-hidden="true" className="connection-dot" />
+            {connectionLabel(session)}
+          </span>
+          <FullscreenButton />
+        </div>
+      </header>
+
+      <main className="lobby-page">
+        <header className="lobby-heading">
+          <div>
+            <p className="eyebrow">Salon de jeu</p>
+            <h1>Tout le monde est le bienvenu.</h1>
+          </div>
+          <p className="room-phase">{roomPhaseLabel}</p>
+        </header>
+
+        {session.mode === "mock" && (
+          <p className="demo-notice" role="status">
+            Données de démonstration — le serveur est indisponible.
+          </p>
+        )}
+
+        {session.connection === "disconnected" && (
+          <p className="connection-notice" role="status">
+            La connexion au serveur a été interrompue. Les données affichées
+            peuvent ne plus être à jour.
+          </p>
+        )}
+
+        {session.connection === "closed" && (
+          <p className="closed-notice" role="alert">
+            {session.closeReason ??
+              "Le serveur a fermé ce salon après une période d’inactivité."}
+          </p>
+        )}
+
+        <div className="lobby-grid">
+          <RoomCodePanel code={session.room.code} />
+          <LobbyPlayerList room={session.room} />
+        </div>
+
+        <div className="lobby-updates">
+          <p aria-live="polite" className="activity-message" role="status">
+            {session.activity ??
+              "Partagez le code ou le QR pour inviter vos joueurs."}
+          </p>
+          <p className="idle-note">
+            Les salons connectés se ferment automatiquement après{" "}
+            {inactivityMinutes} minutes sans activité. En mode démonstration,
+            aucune fermeture réelle n’est déclenchée.
+          </p>
+        </div>
+      </main>
+
+      <footer className="site-footer">
+        <AccessibilityLink />
+      </footer>
+    </div>
+  );
+}

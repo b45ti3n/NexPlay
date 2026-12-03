@@ -1,12 +1,19 @@
-import { useState } from "react";
 import { AccessibilityLink } from "../components/AccessibilityLink";
 import { BrandLogo } from "../components/BrandLogo";
 import { CreateRoomButton } from "../components/CreateRoomButton";
 import { FullscreenButton } from "../components/FullscreenButton";
 
-export function HomePage() {
-  const [message, setMessage] = useState<string | null>(null);
+type HomePageProps = {
+  errorMessage: string | null;
+  isCreatingRoom: boolean;
+  onCreateRoom: () => void;
+};
 
+export function HomePage({
+  errorMessage,
+  isCreatingRoom,
+  onCreateRoom,
+}: HomePageProps) {
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -22,16 +29,10 @@ export function HomePage() {
             Retrouvez vos amis autour de jeux partagés. Vos téléphones
             deviennent vos manettes.
           </p>
-          <CreateRoomButton
-            onClick={() =>
-              setMessage(
-                "La création des salons sera disponible prochainement.",
-              )
-            }
-          />
-          {message && (
-            <p className="room-feedback" role="status">
-              {message}
+          <CreateRoomButton isLoading={isCreatingRoom} onClick={onCreateRoom} />
+          {errorMessage && (
+            <p className="room-feedback room-feedback-error" role="alert">
+              {errorMessage}
             </p>
           )}
         </section>
