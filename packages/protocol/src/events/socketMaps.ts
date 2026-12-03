@@ -1,4 +1,4 @@
-import { Ack } from "../ack.js";
+import type { Ack } from "../ack.js";
 import type { ProtocolError } from "../errors.js";
 import type {
   PlayerId,

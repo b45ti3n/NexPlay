@@ -25,7 +25,7 @@ export type PlayerSeat = {
 
 export function mapSeatsToPlayers(
   seats: ReadonlyMap<PlayerId, PlayerSeat>,
-  hostId: PlayerId | null
+  hostId: PlayerId | null,
 ): Player[] {
   return Array.from(seats.values(), (seat) => ({
     id: seat.id,
@@ -182,7 +182,7 @@ export class Room {
   }
 
   toRoomState(): RoomState {
-    return ({
+    return {
       code: this.code,
       game: this.game,
       hostId: this.hostId,
@@ -191,7 +191,7 @@ export class Room {
       players: mapSeatsToPlayers(this.players, this.hostId),
       results: this.results,
       rev: this.rev,
-      selectedGameId: this.selectedGameId
-    });
+      selectedGameId: this.selectedGameId,
+    };
   }
 }

@@ -1,6 +1,6 @@
 import Fastify from "fastify";
-import { RoomManager } from "./store/roomManager.js";
 import { initSocketServer, registerSocketEvents } from "./sockets/index.js";
+import { RoomManager } from "./store/roomManager.js";
 
 const port = Number(process.env.PORT) || 3000;
 const host = process.env.HOST || "0.0.0.0";
@@ -17,9 +17,9 @@ app.ready((err) => {
   registerSocketEvents(app, io, roomManager);
 });
 
-app.addHook('preClose', (done) => {
+app.addHook("preClose", (done) => {
   io.close(() => {
-    app.log.info('Socket.IO server closed');
+    app.log.info("Socket.IO server closed");
     done();
   });
 });
@@ -35,9 +35,8 @@ const gracefulShutdown = async (signal: NodeJS.Signals) => {
   }
 };
 
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 
 const start = async () => {
   try {

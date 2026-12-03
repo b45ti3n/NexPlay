@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@nexplay/protocol";
 import { Room } from "./room.js";
 
@@ -9,9 +9,14 @@ export class RoomManager {
     const code = this.generateCode();
     const consoleToken = "";
     // TODO: generate console token
-    const room = new Room(code, consoleSocketId, (roomToClose) => {
-      this.close(roomToClose);
-    }, consoleToken);
+    const room = new Room(
+      code,
+      consoleSocketId,
+      (roomToClose) => {
+        this.close(roomToClose);
+      },
+      consoleToken,
+    );
     this.rooms.set(code, room);
     return room;
   }

@@ -1,5 +1,11 @@
-import { ClientRole, ClientToServerEvents, PlayerId, RoomCode, ServerToClientEvents } from "@nexplay/protocol";
-import type { Server, Socket, DefaultEventsMap } from "socket.io";
+import type {
+  ClientRole,
+  ClientToServerEvents,
+  PlayerId,
+  RoomCode,
+  ServerToClientEvents,
+} from "@nexplay/protocol";
+import type { DefaultEventsMap, Server, Socket } from "socket.io";
 
 export interface SocketData {
   role?: ClientRole;

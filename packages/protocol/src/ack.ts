@@ -1,6 +1,6 @@
-import { ErrorCode, ProtocolError } from "./errors.js";
+import type { ErrorCode, ProtocolError } from "./errors.js";
 
-const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
+export const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVALID_MESSAGE: "Invalid message format.",
   VERSION_MISMATCH: "Protocol version mismatch.",
   ROOM_NOT_FOUND: "Room not found.",
@@ -29,7 +29,7 @@ export function ackOk<T>(data: NoInfer<T>): { ok: true; data: T } {
 export function ackError(
   code: ErrorCode,
   message = DEFAULT_ERROR_MESSAGES[code],
-  details?: unknown
+  details?: unknown,
 ): Ack<never> {
   return {
     ok: false,
