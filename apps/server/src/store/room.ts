@@ -1,9 +1,11 @@
 import type {
   A11yPrefs,
   AvatarId,
+  Player,
   PlayerId,
   RoomCode,
   RoomPhase,
+  RoomState,
   Slot,
 } from "@nexplay/protocol";
 import { LIMITS, TIMEOUTS } from "@nexplay/protocol";
@@ -20,6 +22,21 @@ export type PlayerSeat = {
   socketId: string | null;
   timeout: NodeJS.Timeout | null;
 };
+
+export function mapSeatsToPlayers(
+  seats: ReadonlyMap<PlayerId, PlayerSeat>,
+  hostId: PlayerId | null
+): Player[] {
+  return Array.from(seats.values(), (seat) => ({
+    id: seat.id,
+    slot: seat.slot,
+    nickname: seat.nickname,
+    avatarId: seat.avatarId,
+    connected: seat.connected,
+    isHost: seat.id === hostId,
+    a11y: seat.a11y,
+  }));
+}
 
 export class Room {
   readonly code: RoomCode;
@@ -158,5 +175,23 @@ export class Room {
     this.idleTimeout = setTimeout(() => {
       this.onClose(this);
     }, TIMEOUTS.idleTimeoutMs);
+  }
+
+  bumpRevision() {
+    this.rev++;
+  }
+
+  toRoomState(): RoomState {
+    return ({
+      code: this.code,
+      game: this.game,
+      hostId: this.hostId,
+      notice: this.notice,
+      phase: this.phase,
+      players: mapSeatsToPlayers(this.players, this.hostId),
+      results: this.results,
+      rev: this.rev,
+      selectedGameId: this.selectedGameId
+    });
   }
 }

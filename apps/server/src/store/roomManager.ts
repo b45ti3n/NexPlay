@@ -7,7 +7,8 @@ export class RoomManager {
 
   create(consoleSocketId: string) {
     const code = this.generateCode();
-    const consoleToken = randomBytes(16).toString("hex");
+    const consoleToken = "";
+    // TODO: generate console token
     const room = new Room(code, consoleSocketId, (roomToClose) => {
       this.close(roomToClose);
     }, consoleToken);
