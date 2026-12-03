@@ -5,20 +5,24 @@ import {
   type RoomState,
 } from "@nexplay/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { loadGameCatalog } from "./lib/gameCatalog";
 import {
   createMockLobbySession,
   describeRoomStateChange,
   type LobbySession,
 } from "./lib/lobby";
 import { AccessibilityStatementPage } from "./pages/AccessibilityStatementPage";
+import { GameCatalogPage } from "./pages/GameCatalogPage";
 import { HomePage } from "./pages/HomePage";
 import { LobbyPage } from "./pages/LobbyPage";
 import type { NexPlaySocket } from "./socket";
 import { connectSocket, createNexPlaySocket } from "./socket";
 import "./styles.css";
 
+const gameCatalog = loadGameCatalog();
+
 function getInitialLobby(pathname: string): LobbySession | null {
-  const match = pathname.match(/^\/room\/([^/]+)\/?$/);
+  const match = pathname.match(/^\/room\/([^/]+)(?:\/catalogue)?\/?$/);
   if (!match) return null;
 
   const parsedCode = RoomCodeSchema.safeParse(match[1]);
@@ -66,6 +70,20 @@ export default function App() {
 
   const showMockLobby = () => {
     navigateToLobby(createMockLobbySession());
+  };
+
+  const openCatalog = () => {
+    if (!lobby) return;
+    const nextPath = `/room/${lobby.room.code}/catalogue`;
+    window.history.pushState(null, "", nextPath);
+    setPathname(nextPath);
+  };
+
+  const backToLobby = () => {
+    if (!lobby) return;
+    const nextPath = `/room/${lobby.room.code}`;
+    window.history.pushState(null, "", nextPath);
+    setPathname(nextPath);
   };
 
   useEffect(() => {
@@ -195,8 +213,14 @@ export default function App() {
     return <AccessibilityStatementPage />;
   }
 
+  if (/^\/room\/[^/]+\/catalogue\/?$/.test(pathname) && lobby) {
+    return (
+      <GameCatalogPage catalog={gameCatalog} onBackToLobby={backToLobby} />
+    );
+  }
+
   if (pathname.startsWith("/room/") && lobby) {
-    return <LobbyPage session={lobby} />;
+    return <LobbyPage onOpenCatalog={openCatalog} session={lobby} />;
   }
 
   return (

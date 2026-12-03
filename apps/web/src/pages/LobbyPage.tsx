@@ -7,6 +7,7 @@ import { RoomCodePanel } from "../components/RoomCodePanel";
 import type { LobbySession } from "../lib/lobby";
 
 type LobbyPageProps = {
+  onOpenCatalog: () => void;
   session: LobbySession;
 };
 
@@ -17,7 +18,7 @@ function connectionLabel(session: LobbySession) {
   return "En direct";
 }
 
-export function LobbyPage({ session }: LobbyPageProps) {
+export function LobbyPage({ onOpenCatalog, session }: LobbyPageProps) {
   const inactivityMinutes = TIMEOUTS.idleTimeoutMs / 60_000;
   const connectedPlayers = session.room.players.filter(
     (player) => player.connected,
@@ -74,6 +75,17 @@ export function LobbyPage({ session }: LobbyPageProps) {
         <div className="lobby-grid">
           <RoomCodePanel code={session.room.code} />
           <LobbyPlayerList room={session.room} />
+        </div>
+
+        <div className="catalogue-action">
+          <p>La partie commence dès que vous choisissez un jeu.</p>
+          <button
+            className="catalogue-button"
+            onClick={onOpenCatalog}
+            type="button"
+          >
+            Choisir un jeu
+          </button>
         </div>
 
         <div className="lobby-updates">
