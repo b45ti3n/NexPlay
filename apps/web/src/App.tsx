@@ -1,24 +1,11 @@
-import { RoomCodeSchema } from "@nexplay/protocol";
-import { ConsoleRoomPage } from "./pages/ConsoleRoomPage";
+import { AccessibilityStatementPage } from "./pages/AccessibilityStatementPage";
 import { HomePage } from "./pages/HomePage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { PhoneJoinPage } from "./pages/PhoneJoinPage";
+import "./styles.css";
 
 export default function App() {
-  const path = window.location.pathname;
-  const roomMatch = path.match(/^\/room\/([^/]+)\/?$/);
-  const padMatch = path.match(/^\/c(?:\/([^/]+))?\/?$/);
+  if (window.location.pathname === "/accessibilite") {
+    return <AccessibilityStatementPage />;
+  }
 
-  if (roomMatch) {
-    const parsedCode = RoomCodeSchema.safeParse(roomMatch[1]);
-    return parsedCode.success ? (
-      <ConsoleRoomPage code={parsedCode.data} />
-    ) : (
-      <NotFoundPage />
-    );
-  }
-  if (padMatch) {
-    return <PhoneJoinPage initialCode={padMatch[1] ?? ""} />;
-  }
-  return path === "/" ? <HomePage /> : <NotFoundPage />;
+  return <HomePage />;
 }
