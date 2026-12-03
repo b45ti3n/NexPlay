@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { TIMEOUTS } from "@nexplay/protocol";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../errors.js";
-import { Room, type PlayerSeat } from "./room.js";
+import { type PlayerSeat, Room } from "./room.js";
 
 const a11y = { largeText: false, reduceFlashing: false, noVibration: false };
 
@@ -60,8 +60,9 @@ describe("Room", () => {
     const existing = makeSeat();
     room.players.set(existing.id, existing);
 
-    expect(() => room.addPlayer("Alex", "avatar-02", a11y, "another-socket"))
-      .toThrow(new AppError("NICKNAME_TAKEN"));
+    expect(() =>
+      room.addPlayer("Alex", "avatar-02", a11y, "another-socket"),
+    ).toThrow(new AppError("NICKNAME_TAKEN"));
   });
 
   it("reconnects a player by token and clears their grace timeout", () => {
@@ -84,8 +85,9 @@ describe("Room", () => {
   it("rejects an unknown reconnect token", () => {
     const room = makeRoom();
 
-    expect(() => room.reconnectPlayer("unknown", "socket"))
-      .toThrow(new AppError("UNKNOWN_TOKEN"));
+    expect(() => room.reconnectPlayer("unknown", "socket")).toThrow(
+      new AppError("UNKNOWN_TOKEN"),
+    );
   });
 
   it("removes a player and clears their timeout", () => {
@@ -124,7 +126,10 @@ describe("Room", () => {
   it("removeAll clears players and outstanding timers", () => {
     vi.useFakeTimers();
     const room = makeRoom();
-    room.players.set("p_ab", makeSeat({ timeout: setTimeout(() => {}, 20_000) }));
+    room.players.set(
+      "p_ab",
+      makeSeat({ timeout: setTimeout(() => {}, 20_000) }),
+    );
     room.consoleTimeout = setTimeout(() => {}, 20_000);
     room.touch();
 
