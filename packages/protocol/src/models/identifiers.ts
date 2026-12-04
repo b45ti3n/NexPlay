@@ -1,16 +1,12 @@
 import { z } from "zod";
-import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "../constants.js";
-
-const roomCodeRegex = new RegExp(
-  `^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`,
-);
+import { ROOM_CODE_LENGTH, ROOM_CODE_REGEX } from "../constants";
 
 export const RoomCodeSchema = z
   .string()
   .trim()
   .toUpperCase()
   .regex(
-    roomCodeRegex,
+    ROOM_CODE_REGEX,
     `Room code must be ${ROOM_CODE_LENGTH} valid characters`,
   );
 

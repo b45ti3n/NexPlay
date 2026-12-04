@@ -10,6 +10,7 @@ import type {
 } from "@nexplay/protocol";
 import { LIMITS, TIMEOUTS } from "@nexplay/protocol";
 import { AppError } from "../errors";
+import { generatePlayerId, generatePlayerToken, generateUnique, verifySecretToken } from "../helpers/codeGenerator";
 
 export type PlayerSeat = {
   id: PlayerId;
@@ -88,10 +89,9 @@ export class Room {
     const slot = [0, 1, 2, 3].find(
       (candidate) => !occupiedSlots.has(candidate),
     ) as Slot;
-    const id = "";
-    // TODO: generate unqiue player id
-    const token = "";
-    // TODO: generate unqiue player token
+
+    const id = generateUnique(generatePlayerId, (c) => this.players.has(c));
+    const token = generatePlayerToken();
 
     const duplicatePlayer = Array.from(this.players.values()).find(
       (p) => p.nickname === nickname,
@@ -121,7 +121,7 @@ export class Room {
 
   reconnectPlayer(token: string, socketId: string): PlayerSeat {
     const player = Array.from(this.players.values()).find(
-      (p) => p.token === token,
+      (p) => verifySecretToken(p.token, token),
     );
     if (!player) {
       throw new AppError("UNKNOWN_TOKEN");
@@ -138,7 +138,7 @@ export class Room {
 
   reconnectConsole(token: string, socketId: string) {
     if (this.consoleConnected) return;
-    if (this.consoleToken !== token) {
+    if (!verifySecretToken(this.consoleToken, token)) {
       throw new AppError("UNKNOWN_TOKEN");
     }
     if (this.consoleTimeout) {

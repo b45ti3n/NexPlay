@@ -1,14 +1,14 @@
 import { randomInt } from "node:crypto";
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@nexplay/protocol";
 import { Room } from "./room.js";
+import { generateConsoleToken, generateRoomCode, generateUnique } from "../helpers/codeGenerator.js";
 
 export class RoomManager {
   private readonly rooms = new Map<string, Room>();
 
   create(consoleSocketId: string) {
-    const code = this.generateCode();
-    const consoleToken = "";
-    // TODO: generate console token
+    const code = generateUnique(generateRoomCode, (c) => this.rooms.has(c));
+    const consoleToken = generateConsoleToken();
     const room = new Room(
       code,
       consoleSocketId,
@@ -35,16 +35,5 @@ export class RoomManager {
       room.removeAll();
     }
     this.rooms.clear();
-  }
-
-  private generateCode(): string {
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      let code = "";
-      for (let index = 0; index < ROOM_CODE_LENGTH; index += 1) {
-        code += ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)];
-      }
-      if (!this.rooms.has(code)) return code;
-    }
-    throw new Error("Unable to generate a unique room code");
   }
 }
