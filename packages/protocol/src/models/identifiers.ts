@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ROOM_CODE_LENGTH, ROOM_CODE_REGEX } from "../constants";
+import { ROOM_CODE_LENGTH, ROOM_CODE_REGEX } from "../constants.js";
 
 export const RoomCodeSchema = z
   .string()

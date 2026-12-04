@@ -1,9 +1,9 @@
 import type { ClientToServerEvents } from "@nexplay/protocol";
-import { ackError, ackOk } from "@nexplay/protocol/src/ack";
-import { toAckError } from "../../errors";
-import type { PlayerSeat } from "../../store/room";
-import type { RoomManager } from "../../store/roomManager";
-import type { TypedServer, TypedSocket } from "../types";
+import { ackError, ackOk } from "@nexplay/protocol/src/ack.js";
+import { toAckError } from "../../errors.js";
+import type { PlayerSeat } from "../../store/room.js";
+import type { RoomManager } from "../../store/roomManager.js";
+import type { TypedServer, TypedSocket } from "../types.js";
 
 export function registerRoomHandlers(
   _io: TypedServer,
