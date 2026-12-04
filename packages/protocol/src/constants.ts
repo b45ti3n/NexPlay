@@ -3,6 +3,12 @@ export const PROTOCOL_VERSION = 1 as const;
 
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const ROOM_CODE_LENGTH = 5;
+export const ROOM_CODE_REGEX = new RegExp(
+  `^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`,
+);
+
+export const PLAYER_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+export const PLAYER_ID_SUFFIX_LENGTH = 4;
 
 export const LIMITS = {
   maxPlayers: 4,
