@@ -54,6 +54,7 @@ export function registerRoomHandlers(
     } catch (e) {
       return _ack(toAckError(e));
     }
+    socket.data.roomCode = room.code;
     socket.data.playerId = player.id;
     _ack(
       ackOk({

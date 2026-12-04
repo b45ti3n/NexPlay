@@ -78,7 +78,7 @@ describe("Room", () => {
     expect(reconnected).toBe(player);
     expect(player.connected).toBe(true);
     expect(player.socketId).toBe("new-socket");
-    expect(player.timeout).toBe(timeout);
+    expect(player.timeout).toBe(null);
     expect(vi.getTimerCount()).toBe(timersBeforeReconnect);
   });
 
