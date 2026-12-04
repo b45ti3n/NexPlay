@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import { initSocketServer, registerSocketEvents } from "./sockets/index";
 import { RoomManager } from "./store/roomManager";
 
-const port = Number(process.env.PORT) || 3000;
+const port = Number(process.env.SERVER_PORT) || 3000;
 const host = process.env.HOST || "0.0.0.0";
 
 const app = Fastify({ logger: true });

@@ -29,6 +29,8 @@ Conventions for the platform channel:
 | `pad`     | a player's phone                    | Up to 4 per room (8 is an optional stretch goal).                              |
 | host      | the **first player** who joined     | Can choose and start games, kick players. Can change later (optional feature). |
 
+A new room has no host (`hostId: null`) until the first phone joins.
+
 | Identifier         | Format                                                                                                                          | Visibility                                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `code` (room code) | 5 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no I, L, O, 0, 1), generated with `crypto.randomInt`; input is case-insensitive | public (shown on screen)                                                                     |
@@ -154,7 +156,7 @@ type RoomState = {
   rev: number; // increases on every change; clients ignore older snapshots
   code: string;
   phase: "lobby" | "playing" | "paused" | "ended";
-  hostId: PlayerId;
+  hostId: PlayerId | null; // null until the first phone joins
   selectedGameId: string | null; // chosen in lobby
   game: { id: string; startedAt: number } | null;
   players: Player[];
