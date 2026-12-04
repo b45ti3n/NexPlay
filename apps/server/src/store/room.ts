@@ -45,6 +45,7 @@ export class Room {
 
   consoleSocketId: string | null;
   readonly consoleToken: string;
+  consoleConnected: boolean = true;
   consoleTimeout: NodeJS.Timeout | null = null;
 
   readonly players = new Map<PlayerId, PlayerSeat>();
@@ -129,9 +130,23 @@ export class Room {
     if (player.timeout) {
       clearTimeout(player.timeout);
     }
+    player.timeout = null;
     player.socketId = socketId;
 
     return player;
+  }
+
+  reconnectConsole(token: string, socketId: string) {
+    if (this.consoleConnected) return;
+    if (this.consoleToken !== token) {
+      throw new AppError("UNKNOWN_TOKEN");
+    }
+    if (this.consoleTimeout) {
+      clearTimeout(this.consoleTimeout);
+    }
+    this.consoleTimeout = null;
+    this.consoleSocketId = socketId;
+    this.consoleConnected = true;
   }
 
   removePlayer(playerId: string) {
@@ -146,6 +161,7 @@ export class Room {
   handlePlayerDisconnect(playerId: string) {
     const player = this.players.get(playerId);
     if (!player) return;
+    player.connected = false;
     if (player.timeout) clearTimeout(player.timeout);
     player.timeout = setTimeout(() => {
       this.removePlayer(playerId);
@@ -154,6 +170,7 @@ export class Room {
 
   handleConsoleDisconnect() {
     if (this.consoleTimeout) clearTimeout(this.consoleTimeout);
+    this.consoleConnected = false;
     this.consoleTimeout = setTimeout(() => {
       this.onClose(this);
     }, TIMEOUTS.consoleGraceMs);
