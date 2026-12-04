@@ -1,13 +1,21 @@
 import type {
   A11yPrefs,
   AvatarId,
+  Player,
   PlayerId,
   RoomCode,
   RoomPhase,
+  RoomState,
   Slot,
 } from "@nexplay/protocol";
 import { LIMITS, TIMEOUTS } from "@nexplay/protocol";
 import { AppError } from "../errors";
+import {
+  generatePlayerId,
+  generatePlayerToken,
+  generateUnique,
+  verifySecretToken,
+} from "../helpers/codeGenerator";
 
 export type PlayerSeat = {
   id: PlayerId;
@@ -21,12 +29,29 @@ export type PlayerSeat = {
   timeout: NodeJS.Timeout | null;
 };
 
+export function mapSeatsToPlayers(
+  seats: ReadonlyMap<PlayerId, PlayerSeat>,
+  hostId: PlayerId | null,
+): Player[] {
+  return Array.from(seats.values(), (seat) => ({
+    id: seat.id,
+    slot: seat.slot,
+    nickname: seat.nickname,
+    avatarId: seat.avatarId,
+    connected: seat.connected,
+    isHost: seat.id === hostId,
+    a11y: seat.a11y,
+  }));
+}
+
 export class Room {
   readonly code: RoomCode;
+  rev = 0;
   phase: RoomPhase = "lobby";
 
   consoleSocketId: string | null;
-  readonly consoleToken: string | null;
+  readonly consoleToken: string;
+  consoleConnected: boolean = true;
   consoleTimeout: NodeJS.Timeout | null = null;
 
   readonly players = new Map<PlayerId, PlayerSeat>();
@@ -34,21 +59,23 @@ export class Room {
 
   selectedGameId: string | null = null;
   game: { id: string; startedAt: number } | null = null;
+  results: null = null;
+  notice: null = null;
 
   idleTimeout: NodeJS.Timeout | null = null;
 
-  onClose: (room: Room) => void;
+  onCloseRequest: (room: Room, reason: string | undefined) => void;
 
   constructor(
     code: string,
     consoleSocketId: string,
-    onClose: (room: Room) => void,
+    onCloseRequest: (room: Room, reason: string | undefined) => void,
+    consoleToken: string,
   ) {
     this.code = code;
     this.consoleSocketId = consoleSocketId;
-    this.consoleToken = "";
-    // TODO: generate unique console token
-    this.onClose = onClose;
+    this.consoleToken = consoleToken;
+    this.onCloseRequest = onCloseRequest;
     this.touch();
   }
 
@@ -67,10 +94,9 @@ export class Room {
     const slot = [0, 1, 2, 3].find(
       (candidate) => !occupiedSlots.has(candidate),
     ) as Slot;
-    const id = "";
-    // TODO: generate unqiue player id
-    const token = "";
-    // TODO: generate unqiue player token
+
+    const id = generateUnique(generatePlayerId, (c) => this.players.has(c));
+    const token = generatePlayerToken();
 
     const duplicatePlayer = Array.from(this.players.values()).find(
       (p) => p.nickname === nickname,
@@ -99,8 +125,8 @@ export class Room {
   }
 
   reconnectPlayer(token: string, socketId: string): PlayerSeat {
-    const player = Array.from(this.players.values()).find(
-      (p) => p.token === token,
+    const player = Array.from(this.players.values()).find((p) =>
+      verifySecretToken(p.token, token),
     );
     if (!player) {
       throw new AppError("UNKNOWN_TOKEN");
@@ -109,9 +135,23 @@ export class Room {
     if (player.timeout) {
       clearTimeout(player.timeout);
     }
+    player.timeout = null;
     player.socketId = socketId;
 
     return player;
+  }
+
+  reconnectConsole(token: string, socketId: string) {
+    if (this.consoleConnected) return;
+    if (!verifySecretToken(this.consoleToken, token)) {
+      throw new AppError("UNKNOWN_TOKEN");
+    }
+    if (this.consoleTimeout) {
+      clearTimeout(this.consoleTimeout);
+    }
+    this.consoleTimeout = null;
+    this.consoleSocketId = socketId;
+    this.consoleConnected = true;
   }
 
   removePlayer(playerId: string) {
@@ -126,6 +166,7 @@ export class Room {
   handlePlayerDisconnect(playerId: string) {
     const player = this.players.get(playerId);
     if (!player) return;
+    player.connected = false;
     if (player.timeout) clearTimeout(player.timeout);
     player.timeout = setTimeout(() => {
       this.removePlayer(playerId);
@@ -134,8 +175,9 @@ export class Room {
 
   handleConsoleDisconnect() {
     if (this.consoleTimeout) clearTimeout(this.consoleTimeout);
+    this.consoleConnected = false;
     this.consoleTimeout = setTimeout(() => {
-      this.onClose(this);
+      this.onCloseRequest(this, "Console disconnected for too long");
     }, TIMEOUTS.consoleGraceMs);
   }
 
@@ -153,7 +195,25 @@ export class Room {
       clearTimeout(this.idleTimeout);
     }
     this.idleTimeout = setTimeout(() => {
-      this.onClose(this);
+      this.onCloseRequest(this, "Room had no activity for too long");
     }, TIMEOUTS.idleTimeoutMs);
+  }
+
+  bumpRevision() {
+    this.rev++;
+  }
+
+  toRoomState(): RoomState {
+    return {
+      code: this.code,
+      game: this.game,
+      hostId: this.hostId,
+      notice: this.notice,
+      phase: this.phase,
+      players: mapSeatsToPlayers(this.players, this.hostId),
+      results: this.results,
+      rev: this.rev,
+      selectedGameId: this.selectedGameId,
+    };
   }
 }

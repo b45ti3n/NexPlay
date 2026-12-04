@@ -40,7 +40,7 @@ _todo_
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/<organisation>/<depot>.git
+git clone https://github.com/b45ti3n/NexPlay.git
 cd nexplay
 
 # 2. Install dependencies

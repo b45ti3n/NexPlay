@@ -1,12 +1,44 @@
 import Fastify from "fastify";
+import { initSocketServer, registerSocketEvents } from "./sockets/index.js";
+import { RoomManager } from "./store/roomManager.js";
 
 const port = Number(process.env.PORT) || 3000;
 const host = process.env.HOST || "0.0.0.0";
+
 const app = Fastify({ logger: true });
+const io = initSocketServer(app);
 
-app.get("/", async () => ({ status: "ok" }));
+const roomManager = new RoomManager(io);
 
-const bootstrap = async () => {
+app.get("/health", async () => ({ status: "ok" }));
+
+app.ready((err) => {
+  if (err) throw err;
+  registerSocketEvents(app, io, roomManager);
+});
+
+app.addHook("preClose", (done) => {
+  io.close(() => {
+    app.log.info("Socket.IO server closed");
+    done();
+  });
+});
+
+const gracefulShutdown = async (signal: NodeJS.Signals) => {
+  app.log.info(`Received ${signal}, shutting down...`);
+  try {
+    await app.close();
+    process.exit(0);
+  } catch (err) {
+    app.log.error(err);
+    process.exit(1);
+  }
+};
+
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+
+const start = async () => {
   try {
     await app.listen({ port, host });
   } catch (err) {
@@ -15,4 +47,4 @@ const bootstrap = async () => {
   }
 };
 
-bootstrap();
+start();

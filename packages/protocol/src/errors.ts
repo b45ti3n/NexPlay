@@ -26,7 +26,3 @@ export const ProtocolErrorSchema = z.object({
 });
 
 export type ProtocolError = z.infer<typeof ProtocolErrorSchema>;
-
-export type Ack<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: ProtocolError };

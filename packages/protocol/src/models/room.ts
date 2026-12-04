@@ -44,7 +44,7 @@ export const RoomStateSchema = z.object({
   rev: z.int().nonnegative(),
   code: RoomCodeSchema,
   phase: RoomPhaseSchema,
-  hostId: PlayerIdSchema,
+  hostId: PlayerIdSchema.nullable(),
   selectedGameId: z.string().nullable(),
   game: z
     .object({
