@@ -1,9 +1,9 @@
 import {
   type Ack,
+  AVATAR_IDS,
   type AvatarId,
   type RoomCode,
   type RoomJoinAckData,
-  AVATAR_IDS,
 } from "@nexplay/protocol";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityLink } from "../components/AccessibilityLink";
@@ -98,26 +98,8 @@ export function JoinRoomPage({ code }: JoinRoomPageProps) {
   const socketRef = useRef<NexPlaySocket | null>(null);
   const savedSessionRef = useRef(loadSavedSession(code));
   const hasConnectedRef = useRef(false);
-
-  useEffect(() => {
-    const saved = savedSessionRef.current;
-    if (!saved) return;
-    setNickname(saved.nickname);
-    setAvatarId(saved.avatarId);
-    setA11y(saved.a11y);
-    void submitJoin(saved);
-    return () => {
-      socketRef.current?.disconnect();
-    };
-    // Reconnect only when this room route mounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code]);
-
-  useEffect(
-    () => () => {
-      socketRef.current?.disconnect();
-    },
-    [],
+  const submitJoinRef = useRef<(saved: SavedPlayerSession) => Promise<void>>(
+    async () => {},
   );
 
   const submitJoin = async (
@@ -190,6 +172,27 @@ export function JoinRoomPage({ code }: JoinRoomPageProps) {
       setIsJoining(false);
     }
   };
+
+  submitJoinRef.current = async (saved) => submitJoin(saved);
+
+  useEffect(() => {
+    const saved = savedSessionRef.current;
+    if (!saved) return;
+    setNickname(saved.nickname);
+    setAvatarId(saved.avatarId);
+    setA11y(saved.a11y);
+    void submitJoinRef.current(saved);
+    return () => {
+      socketRef.current?.disconnect();
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      socketRef.current?.disconnect();
+    },
+    [],
+  );
 
   const leaveRoom = async () => {
     const socket = socketRef.current;

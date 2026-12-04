@@ -13,7 +13,11 @@ describe("game manifests", () => {
         players: { min: 5, max: 5 },
         durationMinutes: 10,
         controller: { components: [], privateMessages: false, haptics: false },
-        accessibility: { largeText: false, reduceFlashing: false, noVibration: false },
+        accessibility: {
+          largeText: false,
+          reduceFlashing: false,
+          noVibration: false,
+        },
         entry: "index.html",
         icon: { path: "", alt: "" },
       }),

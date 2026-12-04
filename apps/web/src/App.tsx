@@ -51,76 +51,82 @@ export default function App() {
     setLobby(nextLobby);
   }, []);
 
-  const subscribeToRoom = (socket: NexPlaySocket) => {
-    socket.on("room:state", (roomState) => {
-      const previousRoomState = roomStateRef.current;
-      const activity = previousRoomState
-        ? describeRoomStateChange(previousRoomState, roomState)
-        : null;
-      roomStateRef.current = roomState;
-      const currentLobby = lobbyRef.current;
-      if (!currentLobby) return;
-      updateLobby({
-        ...currentLobby,
-        room: roomState,
-        activity,
-        connection: "connected",
+  const subscribeToRoom = useCallback(
+    (socket: NexPlaySocket) => {
+      socket.on("room:state", (roomState) => {
+        const previousRoomState = roomStateRef.current;
+        const activity = previousRoomState
+          ? describeRoomStateChange(previousRoomState, roomState)
+          : null;
+        roomStateRef.current = roomState;
+        const currentLobby = lobbyRef.current;
+        if (!currentLobby) return;
+        updateLobby({
+          ...currentLobby,
+          room: roomState,
+          activity,
+          connection: "connected",
+        });
       });
-    });
-    socket.on("room:closed", ({ reason }) => {
-      const currentLobby = lobbyRef.current;
-      if (!currentLobby) return;
-      updateLobby({
-        ...currentLobby,
-        connection: "closed",
-        closeReason: reason ?? "Le salon a été fermé par le serveur.",
+      socket.on("room:closed", ({ reason }) => {
+        const currentLobby = lobbyRef.current;
+        if (!currentLobby) return;
+        updateLobby({
+          ...currentLobby,
+          connection: "closed",
+          closeReason: reason ?? "Le salon a été fermé par le serveur.",
+        });
+        sessionStorage.removeItem(`nexplay:console:${currentLobby.room.code}`);
       });
-      sessionStorage.removeItem(`nexplay:console:${currentLobby.room.code}`);
-    });
-    socket.on("disconnect", () => {
-      const currentLobby = lobbyRef.current;
-      if (!currentLobby || currentLobby.connection === "closed") return;
-      updateLobby({ ...currentLobby, connection: "disconnected" });
-    });
-    socket.on("connect", () => {
-      const currentLobby = lobbyRef.current;
-      if (!currentLobby || currentLobby.connection === "closed") return;
-      updateLobby({ ...currentLobby, connection: "connected" });
-    });
-  };
+      socket.on("disconnect", () => {
+        const currentLobby = lobbyRef.current;
+        if (!currentLobby || currentLobby.connection === "closed") return;
+        updateLobby({ ...currentLobby, connection: "disconnected" });
+      });
+      socket.on("connect", () => {
+        const currentLobby = lobbyRef.current;
+        if (!currentLobby || currentLobby.connection === "closed") return;
+        updateLobby({ ...currentLobby, connection: "connected" });
+      });
+    },
+    [updateLobby],
+  );
 
-  const startRoomPolling = (
-    socket: NexPlaySocket,
-    code: RoomCreateAckData["code"],
-    consoleToken: RoomCreateAckData["consoleToken"],
-  ) => {
-    if (pollingTimerRef.current !== null) {
-      window.clearInterval(pollingTimerRef.current);
-    }
-    pollingTimerRef.current = window.setInterval(() => {
-      if (!socket.connected) return;
-      void emitAck<RoomResumeAckData>((ack) =>
-        socket.emit("room:resume", { code, consoleToken }, ack),
-      )
-        .then((response) => {
-          if (!response.ok) return;
-          const previousRoomState = roomStateRef.current;
-          const activity = previousRoomState
-            ? describeRoomStateChange(previousRoomState, response.data.state)
-            : null;
-          roomStateRef.current = response.data.state;
-          const currentLobby = lobbyRef.current;
-          if (currentLobby) {
-            updateLobby({
-              ...currentLobby,
-              room: response.data.state,
-              activity,
-            });
-          }
-        })
-        .catch(() => undefined);
-    }, 2000);
-  };
+  const startRoomPolling = useCallback(
+    (
+      socket: NexPlaySocket,
+      code: RoomCreateAckData["code"],
+      consoleToken: RoomCreateAckData["consoleToken"],
+    ) => {
+      if (pollingTimerRef.current !== null) {
+        window.clearInterval(pollingTimerRef.current);
+      }
+      pollingTimerRef.current = window.setInterval(() => {
+        if (!socket.connected) return;
+        void emitAck<RoomResumeAckData>((ack) =>
+          socket.emit("room:resume", { code, consoleToken }, ack),
+        )
+          .then((response) => {
+            if (!response.ok) return;
+            const previousRoomState = roomStateRef.current;
+            const activity = previousRoomState
+              ? describeRoomStateChange(previousRoomState, response.data.state)
+              : null;
+            roomStateRef.current = response.data.state;
+            const currentLobby = lobbyRef.current;
+            if (currentLobby) {
+              updateLobby({
+                ...currentLobby,
+                room: response.data.state,
+                activity,
+              });
+            }
+          })
+          .catch(() => undefined);
+      }, 2000);
+    },
+    [updateLobby],
+  );
 
   const navigateToLobby = (nextLobby: LobbySession) => {
     updateLobby(nextLobby);
@@ -258,7 +264,7 @@ export default function App() {
     };
     // Resume only from the room URL and token present at first render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [startRoomPolling, subscribeToRoom, updateLobby]);
 
   useEffect(
     () => () => {

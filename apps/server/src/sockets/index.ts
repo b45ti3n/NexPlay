@@ -8,7 +8,7 @@ import type { TypedServer } from "./types.js";
 export function initSocketServer(fastify: FastifyInstance): TypedServer {
   const io: TypedServer = new Server(fastify.server, {
     cors: {
-      origin: process.env.FRONTEND_URL
+      origin: process.env.FRONTEND_URL,
     },
   });
   io.use(handshakeMidleware);
