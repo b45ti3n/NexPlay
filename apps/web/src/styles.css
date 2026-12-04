@@ -138,13 +138,13 @@ a:focus-visible {
   transition: background-color 160ms ease;
 }
 
-.create-room-button:hover:not(:disabled) {
-  background: #a4cfe4;
-}
-
 .create-room-button:disabled {
   cursor: wait;
   opacity: 0.72;
+}
+
+.create-room-button:hover:not(:disabled) {
+  background: #a4cfe4;
 }
 
 .back-to-lobby-button,
@@ -161,8 +161,7 @@ a:focus-visible {
     border-color 160ms ease;
 }
 
-.back-to-lobby-button:hover,
-.catalogue-button:hover {
+.back-to-lobby-button:hover {
   border-color: #82b8d5;
   background: #202c32;
 }
@@ -512,6 +511,11 @@ a:focus-visible {
   color: #c4e3ef;
 }
 
+.catalogue-button:hover {
+  border-color: #82b8d5;
+  background: #202c32;
+}
+
 .catalog-page {
   width: min(100%, 1120px);
   flex: 1;
@@ -532,6 +536,12 @@ a:focus-visible {
   font-size: clamp(2.4rem, 6vw, 4rem);
   letter-spacing: -0.05em;
   line-height: 1.08;
+}
+
+.statement-page p {
+  color: #c0cbe0;
+  font-size: 1.1rem;
+  line-height: 1.75;
 }
 
 .catalog-heading > p:last-child {
@@ -753,12 +763,6 @@ a:focus-visible {
 .statement-page h1 {
   margin: 32px 0 24px;
   font-size: clamp(2.25rem, 6vw, 4rem);
-}
-
-.statement-page p {
-  color: #c0cbe0;
-  font-size: 1.1rem;
-  line-height: 1.75;
 }
 
 @media (max-width: 520px) {

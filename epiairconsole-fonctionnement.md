@@ -17,13 +17,13 @@ Le jeu tourne dans une iframe sandbox de la console et parle à la plateforme un
 
 ## 2. Les rôles
 
-| Rôle | Où | Ce qu'il fait |
-|---|---|---|
-| Console | TV / PC | Crée le salon, affiche l'état, charge les jeux |
-| Hôte | Téléphone du premier joueur | Joueur comme les autres, avec en plus : choisir et lancer un jeu, exclure un joueur |
-| Joueur | Téléphone | Rejoint, joue, reçoit des messages privés et des vibrations |
-| Jeu | Iframe de la console | Décrit les manettes, reçoit les actions, termine la partie avec des scores |
-| Serveur | Node | Valide, route, gère reconnexion et fermeture des salons inactifs |
+| Rôle    | Où                          | Ce qu'il fait                                                                       |
+| ------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| Console | TV / PC                     | Crée le salon, affiche l'état, charge les jeux                                      |
+| Hôte    | Téléphone du premier joueur | Joueur comme les autres, avec en plus : choisir et lancer un jeu, exclure un joueur |
+| Joueur  | Téléphone                   | Rejoint, joue, reçoit des messages privés et des vibrations                         |
+| Jeu     | Iframe de la console        | Décrit les manettes, reçoit les actions, termine la partie avec des scores          |
+| Serveur | Node                        | Valide, route, gère reconnexion et fermeture des salons inactifs                    |
 
 ## 3. Parcours console (écran)
 
@@ -112,9 +112,9 @@ flowchart LR
 
 Enveloppe commune : `{ v: 1, t: "type", ts: number, seq?: number, p: payload }`.
 
-| Sens | Messages |
-|---|---|
-| Client → serveur | `room.create`, `room.join`, `resume`, `input`, `text.submit`, `choice.submit`, `host.startGame`, `host.kick`, `a11y.prefs`, `ping` |
+| Sens             | Messages                                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client → serveur | `room.create`, `room.join`, `resume`, `input`, `text.submit`, `choice.submit`, `host.startGame`, `host.kick`, `a11y.prefs`, `ping`                       |
 | Serveur → client | `room.state`, `player.joined`, `player.left`, `player.reconnected`, `controller.set`, `private.msg`, `haptic`, `game.load`, `game.stop`, `error`, `pong` |
 
 ## 6. Ce que le serveur vérifie
@@ -128,14 +128,14 @@ Enveloppe commune : `{ v: 1, t: "type", ts: number, seq?: number, p: payload }`.
 
 ## 7. États d'erreur à gérer
 
-| Situation | Réaction attendue |
-|---|---|
-| Code de salon inconnu | Message sur le champ, suggestion de vérifier le code |
-| Salon plein (4 joueurs) | Message clair, pas de plantage |
-| Salon fermé pour inactivité | Console : écran d'information. Manette : retour à « Rejoindre » |
-| Jeu planté ou bloqué | Console : retour au salon. Manette : retour au layout de lobby |
-| Joueur exclu | Manette : message, retour à « Rejoindre » |
-| Perte réseau ou veille du téléphone | Reconnexion automatique avec le jeton |
+| Situation                           | Réaction attendue                                               |
+| ----------------------------------- | --------------------------------------------------------------- |
+| Code de salon inconnu               | Message sur le champ, suggestion de vérifier le code            |
+| Salon plein (4 joueurs)             | Message clair, pas de plantage                                  |
+| Salon fermé pour inactivité         | Console : écran d'information. Manette : retour à « Rejoindre » |
+| Jeu planté ou bloqué                | Console : retour au salon. Manette : retour au layout de lobby  |
+| Joueur exclu                        | Manette : message, retour à « Rejoindre »                       |
+| Perte réseau ou veille du téléphone | Reconnexion automatique avec le jeton                           |
 
 ## 8. Accessibilité à respecter écran par écran
 
@@ -148,11 +148,11 @@ Enveloppe commune : `{ v: 1, t: "type", ts: number, seq?: number, p: payload }`.
 
 ## 9. Où coder quoi
 
-| Besoin | Dossier |
-|---|---|
-| Accueil, salon, catalogue, fin de partie, mode dev | `apps/console` |
-| Rejoindre, profil, attente, rendu de manette | `apps/controller` |
-| Salons, validation, limitation de débit, filtre de texte | `apps/server` |
-| Schémas des messages (partagés) | `packages/protocol` |
-| API utilisée par les jeux | `packages/sdk-screen`, `packages/sdk-controller` |
-| Jeux et manifestes | `games/<nom>` |
+| Besoin                                                   | Dossier                                          |
+| -------------------------------------------------------- | ------------------------------------------------ |
+| Accueil, salon, catalogue, fin de partie, mode dev       | `apps/console`                                   |
+| Rejoindre, profil, attente, rendu de manette             | `apps/controller`                                |
+| Salons, validation, limitation de débit, filtre de texte | `apps/server`                                    |
+| Schémas des messages (partagés)                          | `packages/protocol`                              |
+| API utilisée par les jeux                                | `packages/sdk-screen`, `packages/sdk-controller` |
+| Jeux et manifestes                                       | `games/<nom>`                                    |
