@@ -7,7 +7,7 @@
   "scripts": {
     "test": "",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit"
+    "build": "tsc"
   },
   "dependencies": {
     "zod": "^4.6.7"

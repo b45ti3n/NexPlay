@@ -9,13 +9,13 @@ import type {
   Slot,
 } from "@nexplay/protocol";
 import { LIMITS, TIMEOUTS } from "@nexplay/protocol";
-import { AppError } from "../errors";
+import { AppError } from "../errors.js";
 import {
   generatePlayerId,
   generatePlayerToken,
   generateUnique,
   verifySecretToken,
-} from "../helpers/codeGenerator";
+} from "../helpers/codeGenerator.js";
 
 export type PlayerSeat = {
   id: PlayerId;

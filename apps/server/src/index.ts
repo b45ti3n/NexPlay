@@ -10,7 +10,9 @@ const io = initSocketServer(app);
 
 const roomManager = new RoomManager(io);
 
-app.get("/health", async () => ({ status: "ok" }));
+app.get("/health", async () => {
+  return { status: "ok", uptime: process.uptime() };
+});
 
 app.ready((err) => {
   if (err) throw err;
