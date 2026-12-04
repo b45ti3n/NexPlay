@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { AccessibilityLink } from "../components/AccessibilityLink";
 import { BrandLogo } from "../components/BrandLogo";
 import { FullscreenButton } from "../components/FullscreenButton";
 import { GameCard } from "../components/GameCard";
 import type { GameCatalog } from "../lib/gameCatalog";
-import type { GameManifest } from "../lib/gameManifest";
 
 type GameCatalogPageProps = {
   catalog: GameCatalog;
@@ -15,8 +13,6 @@ export function GameCatalogPage({
   catalog,
   onBackToLobby,
 }: GameCatalogPageProps) {
-  const [launchedGame, setLaunchedGame] = useState<GameManifest | null>(null);
-
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -40,15 +36,9 @@ export function GameCatalogPage({
           <p>Des jeux courts à partager, avec vos téléphones comme manettes.</p>
         </header>
 
-        {catalog.source === "mock" ? (
-          <p className="catalog-notice" role="status">
-            Catalogue de démonstration — en attente des manifestes de jeux.
-          </p>
-        ) : (
-          <p className="catalog-notice" role="status">
-            {catalog.games.length} jeux chargés depuis les manifestes.
-          </p>
-        )}
+        <p className="catalog-notice" role="status">
+          {catalog.games.length} jeux chargés depuis les manifestes.
+        </p>
 
         {catalog.invalidManifestCount > 0 && (
           <p className="catalog-warning" role="alert">
@@ -61,29 +51,9 @@ export function GameCatalogPage({
 
         <div className="game-catalog-grid">
           {catalog.games.map((game) => (
-            <GameCard game={game} key={game.id} onLaunch={setLaunchedGame} />
+            <GameCard game={game} key={game.id} />
           ))}
         </div>
-
-        {launchedGame && (
-          <section aria-live="polite" className="launch-preview" role="status">
-            <div>
-              <p className="panel-kicker">Lancement simulé</p>
-              <h2>{launchedGame.name}</h2>
-              <p>
-                Le catalogue est prêt. Le démarrage réel sera relié au serveur
-                et au moteur de jeu lorsqu’ils seront disponibles.
-              </p>
-            </div>
-            <button
-              className="game-launch-button"
-              onClick={() => setLaunchedGame(null)}
-              type="button"
-            >
-              Retour au catalogue
-            </button>
-          </section>
-        )}
       </main>
 
       <footer className="site-footer">

@@ -1,80 +1,11 @@
-import {
-  ROOM_CODE_ALPHABET,
-  ROOM_CODE_LENGTH,
-  type RoomCode,
-  RoomCodeSchema,
-  type RoomState,
-} from "@nexplay/protocol";
+import type { RoomState } from "@nexplay/protocol";
 
 export type LobbySession = {
-  mode: "mock" | "server";
-  connection: "mock" | "connected" | "disconnected" | "closed";
+  connection: "connected" | "disconnected" | "closed";
   room: RoomState;
   activity: string | null;
   closeReason: string | null;
 };
-
-const mockPlayers: RoomState["players"] = [
-  {
-    id: "p_demo01",
-    slot: 0,
-    nickname: "Lina",
-    avatarId: "avatar-01",
-    connected: true,
-    isHost: true,
-    a11y: { largeText: false, reduceFlashing: false, noVibration: false },
-  },
-  {
-    id: "p_demo02",
-    slot: 1,
-    nickname: "Noah",
-    avatarId: "avatar-04",
-    connected: true,
-    isHost: false,
-    a11y: { largeText: false, reduceFlashing: false, noVibration: false },
-  },
-  {
-    id: "p_demo03",
-    slot: 2,
-    nickname: "Maya",
-    avatarId: "avatar-08",
-    connected: true,
-    isHost: false,
-    a11y: { largeText: false, reduceFlashing: false, noVibration: false },
-  },
-];
-
-export function createMockRoomCode(): RoomCode {
-  const randomBytes = crypto.getRandomValues(new Uint8Array(ROOM_CODE_LENGTH));
-  const code = Array.from(randomBytes, (byte) =>
-    ROOM_CODE_ALPHABET.charAt(byte % ROOM_CODE_ALPHABET.length),
-  ).join("");
-
-  return RoomCodeSchema.parse(code);
-}
-
-export function createMockLobbySession(
-  code: RoomCode = createMockRoomCode(),
-): LobbySession {
-  const players = mockPlayers.map((player) => ({ ...player }));
-  return {
-    mode: "mock",
-    connection: "mock",
-    activity: null,
-    closeReason: null,
-    room: {
-      rev: 0,
-      code,
-      phase: "lobby",
-      hostId: players[0]?.id ?? null,
-      selectedGameId: null,
-      game: null,
-      players,
-      results: null,
-      notice: null,
-    },
-  };
-}
 
 export function describeRoomStateChange(
   previous: RoomState,

@@ -2,7 +2,6 @@ import type { GameAccessibility, GameManifest } from "../lib/gameManifest";
 
 type GameCardProps = {
   game: GameManifest;
-  onLaunch: (game: GameManifest) => void;
 };
 
 const accessibilityOptions: {
@@ -28,7 +27,7 @@ function playerRange(game: GameManifest) {
   return `${game.players.min}–${game.players.max} joueurs`;
 }
 
-export function GameCard({ game, onLaunch }: GameCardProps) {
+export function GameCard({ game }: GameCardProps) {
   return (
     <article className="game-card">
       <header className="game-card-heading">
@@ -83,14 +82,6 @@ export function GameCard({ game, onLaunch }: GameCardProps) {
           })}
         </ul>
       </section>
-
-      <button
-        className="game-launch-button"
-        onClick={() => onLaunch(game)}
-        type="button"
-      >
-        Lancer
-      </button>
     </article>
   );
 }

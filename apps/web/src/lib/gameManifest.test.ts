@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { isGameManifest, MOCK_GAMES } from "./gameManifest";
+import { isGameManifest } from "./gameManifest";
 
 describe("game manifests", () => {
-  it("accepts every mock manifest", () => {
-    expect(MOCK_GAMES.length).toBeGreaterThan(0);
-    expect(MOCK_GAMES.every(isGameManifest)).toBe(true);
-  });
-
   it("rejects manifests with invalid player counts", () => {
-    const sample = MOCK_GAMES.find((game) => game.id === "pixel-party");
-    if (!sample) throw new Error("Missing pixel-party mock manifest");
-
     expect(
       isGameManifest({
-        ...sample,
+        id: "sample-game",
+        name: "Sample Game",
+        version: "1.0.0",
+        description: "",
+        type: "party",
         players: { min: 5, max: 5 },
+        durationMinutes: 10,
+        controller: { components: [], privateMessages: false, haptics: false },
+        accessibility: { largeText: false, reduceFlashing: false, noVibration: false },
+        entry: "index.html",
+        icon: { path: "", alt: "" },
       }),
     ).toBe(false);
   });

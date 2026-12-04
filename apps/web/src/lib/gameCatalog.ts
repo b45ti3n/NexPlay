@@ -1,7 +1,6 @@
-import { type GameManifest, isGameManifest, MOCK_GAMES } from "./gameManifest";
+import { type GameManifest, isGameManifest } from "./gameManifest";
 
 export type GameCatalog = {
-  source: "manifest" | "mock";
   games: GameManifest[];
   invalidManifestCount: number;
 };
@@ -29,16 +28,7 @@ export function loadGameCatalog(): GameCatalog {
   }
   games.sort((left, right) => left.name.localeCompare(right.name, "fr"));
 
-  if (games.length === 0) {
-    return {
-      source: "mock",
-      games: MOCK_GAMES,
-      invalidManifestCount,
-    };
-  }
-
   return {
-    source: "manifest",
     games,
     invalidManifestCount,
   };

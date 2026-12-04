@@ -8,8 +8,10 @@ import { io, type Socket } from "socket.io-client";
 
 export type NexPlaySocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
+const apiUrl = import.meta.env.VITE_API_URL;
+
 export function createNexPlaySocket(role: ClientRole): NexPlaySocket {
-  return io(window.location.origin, {
+  return io(apiUrl, {
     autoConnect: false,
     transports: ["websocket"],
     auth: { v: PROTOCOL_VERSION, role },

@@ -1,27 +1,30 @@
-import { type Player, RoomCodeSchema } from "@nexplay/protocol";
+import { type Player, RoomCodeSchema, type RoomState } from "@nexplay/protocol";
 import { describe, expect, it } from "vitest";
-import { createMockLobbySession, describeRoomStateChange } from "./lobby";
+import { describeRoomStateChange } from "./lobby";
 
 describe("lobby helpers", () => {
   const code = RoomCodeSchema.parse("ABCDE");
 
-  it("creates a four-seat mock lobby with a host", () => {
-    const lobby = createMockLobbySession(code);
-
-    expect(lobby.room.code).toBe(code);
-    expect(lobby.room.players).toHaveLength(3);
-    expect(lobby.room.players.filter((player) => player.isHost)).toHaveLength(
-      1,
-    );
-    expect(lobby.room.players.every((player) => player.connected)).toBe(true);
-  });
-
   it("describes player arrivals, departures, and reconnections", () => {
-    const room = createMockLobbySession(code).room;
+    const room: RoomState = {
+      rev: 0,
+      code,
+      phase: "lobby",
+      hostId: "host-1",
+      selectedGameId: null,
+      game: null,
+      players: [
+        { id: "p1", slot: 0, nickname: "Alex", avatarId: "avatar-01", connected: true, isHost: true, a11y: { largeText: false, reduceFlashing: false, noVibration: false } },
+        { id: "p2", slot: 1, nickname: "Sam", avatarId: "avatar-02", connected: true, isHost: false, a11y: { largeText: false, reduceFlashing: false, noVibration: false } },
+        { id: "p3", slot: 2, nickname: "Jo", avatarId: "avatar-03", connected: true, isHost: false, a11y: { largeText: false, reduceFlashing: false, noVibration: false } },
+      ],
+      results: null,
+      notice: null,
+    };
     const newcomer: Player = {
-      id: "p_demo04",
+      id: "p4",
       slot: 3,
-      nickname: "Iris",
+      nickname: "Lee",
       avatarId: "avatar-02",
       connected: true,
       isHost: false,
@@ -33,24 +36,24 @@ describe("lobby helpers", () => {
         ...room,
         players: [...room.players, newcomer],
       }),
-    ).toBe("Iris a rejoint le salon.");
+    ).toBe("Lee a rejoint le salon.");
 
     expect(
       describeRoomStateChange(room, {
         ...room,
         players: room.players.slice(0, 2),
       }),
-    ).toBe("Maya a quitté le salon.");
+    ).toBe("Jo a quitté le salon.");
 
     const disconnectedRoom = {
       ...room,
       players: room.players.map((player) =>
-        player.id === "p_demo02" ? { ...player, connected: false } : player,
+        player.id === "p2" ? { ...player, connected: false } : player,
       ),
     };
 
     expect(describeRoomStateChange(disconnectedRoom, room)).toBe(
-      "Noah s’est reconnecté.",
+      "Sam s’est reconnecté.",
     );
   });
 });

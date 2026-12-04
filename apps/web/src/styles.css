@@ -147,6 +147,47 @@ a:focus-visible {
   background: #a4cfe4;
 }
 
+.join-form {
+  display: grid;
+  width: min(100%, 440px);
+  gap: 12px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.join-form > label,
+.join-form legend {
+  color: #d7e1eb;
+  font-weight: 650;
+}
+
+.join-form input:not([type="checkbox"]),
+.join-form select {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #53656a;
+  border-radius: 8px;
+  background: #172229;
+  color: #f3f6ff;
+  font: inherit;
+}
+
+.join-form fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 14px;
+  border: 1px solid #3b494e;
+  border-radius: 8px;
+}
+
+.join-form fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #c8d1d1;
+}
+
 .back-to-lobby-button,
 .catalogue-button {
   min-height: 44px;
@@ -234,16 +275,11 @@ a:focus-visible {
   background: #86c994;
 }
 
-.connection-badge-mock .connection-dot {
-  background: #dfb879;
-}
-
 .connection-badge-disconnected .connection-dot,
 .connection-badge-closed .connection-dot {
   background: #df887c;
 }
 
-.demo-notice,
 .connection-notice,
 .closed-notice {
   margin: 0 0 20px;

@@ -7,18 +7,24 @@ import { RoomCodePanel } from "../components/RoomCodePanel";
 import type { LobbySession } from "../lib/lobby";
 
 type LobbyPageProps = {
+  onCloseRoom: () => void;
   onOpenCatalog: () => void;
+  routeError: string | null;
   session: LobbySession;
 };
 
 function connectionLabel(session: LobbySession) {
   if (session.connection === "closed") return "Salon fermé";
   if (session.connection === "disconnected") return "Connexion interrompue";
-  if (session.connection === "mock") return "Mode démonstration";
   return "En direct";
 }
 
-export function LobbyPage({ onOpenCatalog, session }: LobbyPageProps) {
+export function LobbyPage({
+  onCloseRoom,
+  onOpenCatalog,
+  routeError,
+  session,
+}: LobbyPageProps) {
   const inactivityMinutes = TIMEOUTS.idleTimeoutMs / 60_000;
   const connectedPlayers = session.room.players.filter(
     (player) => player.connected,
@@ -39,6 +45,13 @@ export function LobbyPage({ onOpenCatalog, session }: LobbyPageProps) {
             <span aria-hidden="true" className="connection-dot" />
             {connectionLabel(session)}
           </span>
+          <button
+            className="back-to-lobby-button"
+            onClick={onCloseRoom}
+            type="button"
+          >
+            Fermer le salon
+          </button>
           <FullscreenButton />
         </div>
       </header>
@@ -52,12 +65,6 @@ export function LobbyPage({ onOpenCatalog, session }: LobbyPageProps) {
           <p className="room-phase">{roomPhaseLabel}</p>
         </header>
 
-        {session.mode === "mock" && (
-          <p className="demo-notice" role="status">
-            Données de démonstration — le serveur est indisponible.
-          </p>
-        )}
-
         {session.connection === "disconnected" && (
           <p className="connection-notice" role="status">
             La connexion au serveur a été interrompue. Les données affichées
@@ -69,6 +76,12 @@ export function LobbyPage({ onOpenCatalog, session }: LobbyPageProps) {
           <p className="closed-notice" role="alert">
             {session.closeReason ??
               "Le serveur a fermé ce salon après une période d’inactivité."}
+          </p>
+        )}
+
+        {routeError && (
+          <p className="closed-notice" role="alert">
+            {routeError}
           </p>
         )}
 
@@ -95,8 +108,7 @@ export function LobbyPage({ onOpenCatalog, session }: LobbyPageProps) {
           </p>
           <p className="idle-note">
             Les salons connectés se ferment automatiquement après{" "}
-            {inactivityMinutes} minutes sans activité. En mode démonstration,
-            aucune fermeture réelle n’est déclenchée.
+            {inactivityMinutes} minutes sans activité.
           </p>
         </div>
       </main>
