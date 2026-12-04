@@ -2,9 +2,9 @@ import {
   generateConsoleToken,
   generateRoomCode,
   generateUnique,
-} from "../helpers/codeGenerator.js";
-import type { TypedServer } from "../sockets/types.js";
-import { Room } from "./room.js";
+} from "../helpers/codeGenerator";
+import type { TypedServer } from "../sockets/types";
+import { Room } from "./room";
 
 export class RoomManager {
   private readonly io: TypedServer;

@@ -7,7 +7,7 @@
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "tsc",
+    "build": "tsup",
     "start": "node --env-file-if-exists=../../.env dist/index.js"
   },
   "keywords": [],
@@ -16,6 +16,7 @@
   "type": "module",
   "devDependencies": {
     "@types/node": "^26.6.10",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

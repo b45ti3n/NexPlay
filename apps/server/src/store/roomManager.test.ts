@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { RoomManager } from "./roomManager.js";
+import { RoomManager } from "./roomManager";
 
 function makeIo() {
   const sockets = new Map<string, { emit: ReturnType<typeof vi.fn> }>();

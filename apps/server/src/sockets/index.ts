@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { Server } from "socket.io";
-import type { RoomManager } from "../store/roomManager.js";
-import { registerRoomHandlers } from "./handlers/roomHandlers.js";
-import { handshakeMidleware } from "./middleware.js";
-import type { TypedServer } from "./types.js";
+import type { RoomManager } from "../store/roomManager";
+import { registerRoomHandlers } from "./handlers/roomHandlers";
+import { handshakeMidleware } from "./middleware";
+import type { TypedServer } from "./types";
 
 export function initSocketServer(fastify: FastifyInstance): TypedServer {
   const io: TypedServer = new Server(fastify.server, {
