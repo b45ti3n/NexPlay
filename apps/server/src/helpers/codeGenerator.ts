@@ -1,11 +1,17 @@
-import { PLAYER_ID_ALPHABET, PLAYER_ID_SUFFIX_LENGTH, PlayerId, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, ROOM_CODE_REGEX, RoomCode, SecretToken } from '@nexplay/protocol';
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-
-declare const brand: unique symbol;
-type Brand<T, TBrand extends string> = T & { readonly [brand]: TBrand };
+import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import {
+  PLAYER_ID_ALPHABET,
+  PLAYER_ID_SUFFIX_LENGTH,
+  type PlayerId,
+  ROOM_CODE_ALPHABET,
+  ROOM_CODE_LENGTH,
+  ROOM_CODE_REGEX,
+  type RoomCode,
+  type SecretToken,
+} from "@nexplay/protocol";
 
 export function generateRoomCode(): RoomCode {
-  let code = '';
+  let code = "";
   for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
     code += ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)];
   }
@@ -18,7 +24,7 @@ export function normalizeRoomCode(input: string): RoomCode | null {
 }
 
 export function generatePlayerId(): PlayerId {
-  let suffix = '';
+  let suffix = "";
   for (let i = 0; i < PLAYER_ID_SUFFIX_LENGTH; i++) {
     suffix += PLAYER_ID_ALPHABET[randomInt(PLAYER_ID_ALPHABET.length)];
   }
@@ -26,7 +32,7 @@ export function generatePlayerId(): PlayerId {
 }
 
 function generate128BitSecret(): string {
-  return randomBytes(16).toString('base64url');
+  return randomBytes(16).toString("base64url");
 }
 
 export function generatePlayerToken(): SecretToken {
@@ -38,8 +44,8 @@ export function generateConsoleToken(): SecretToken {
 }
 
 export function verifySecretToken(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
 }
@@ -47,7 +53,7 @@ export function verifySecretToken(provided: string, expected: string): boolean {
 export function generateUnique<T>(
   generate: () => T,
   isTaken: (candidate: T) => boolean,
-  maxAttempts = 10
+  maxAttempts = 10,
 ): T {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const candidate = generate();

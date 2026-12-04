@@ -8,7 +8,7 @@ const host = process.env.HOST || "0.0.0.0";
 const app = Fastify({ logger: true });
 const io = initSocketServer(app);
 
-const roomManager = new RoomManager();
+const roomManager = new RoomManager(io);
 
 app.get("/health", async () => ({ status: "ok" }));
 

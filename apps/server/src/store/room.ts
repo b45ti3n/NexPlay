@@ -10,7 +10,12 @@ import type {
 } from "@nexplay/protocol";
 import { LIMITS, TIMEOUTS } from "@nexplay/protocol";
 import { AppError } from "../errors";
-import { generatePlayerId, generatePlayerToken, generateUnique, verifySecretToken } from "../helpers/codeGenerator";
+import {
+  generatePlayerId,
+  generatePlayerToken,
+  generateUnique,
+  verifySecretToken,
+} from "../helpers/codeGenerator";
 
 export type PlayerSeat = {
   id: PlayerId;
@@ -59,18 +64,18 @@ export class Room {
 
   idleTimeout: NodeJS.Timeout | null = null;
 
-  onClose: (room: Room) => void;
+  onCloseRequest: (room: Room, reason: string | undefined) => void;
 
   constructor(
     code: string,
     consoleSocketId: string,
-    onClose: (room: Room) => void,
+    onCloseRequest: (room: Room, reason: string | undefined) => void,
     consoleToken: string,
   ) {
     this.code = code;
     this.consoleSocketId = consoleSocketId;
     this.consoleToken = consoleToken;
-    this.onClose = onClose;
+    this.onCloseRequest = onCloseRequest;
     this.touch();
   }
 
@@ -120,8 +125,8 @@ export class Room {
   }
 
   reconnectPlayer(token: string, socketId: string): PlayerSeat {
-    const player = Array.from(this.players.values()).find(
-      (p) => verifySecretToken(p.token, token),
+    const player = Array.from(this.players.values()).find((p) =>
+      verifySecretToken(p.token, token),
     );
     if (!player) {
       throw new AppError("UNKNOWN_TOKEN");
@@ -172,7 +177,7 @@ export class Room {
     if (this.consoleTimeout) clearTimeout(this.consoleTimeout);
     this.consoleConnected = false;
     this.consoleTimeout = setTimeout(() => {
-      this.onClose(this);
+      this.onCloseRequest(this, "Console disconnected for too long");
     }, TIMEOUTS.consoleGraceMs);
   }
 
@@ -190,7 +195,7 @@ export class Room {
       clearTimeout(this.idleTimeout);
     }
     this.idleTimeout = setTimeout(() => {
-      this.onClose(this);
+      this.onCloseRequest(this, "Room had no activity for too long");
     }, TIMEOUTS.idleTimeoutMs);
   }
 
