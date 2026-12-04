@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { RoomManager } from "../../store/roomManager.js";
-import { registerRoomHandlers } from "./roomHandlers.js";
+import { RoomManager } from "../../store/roomManager";
+import { registerRoomHandlers } from "./roomHandlers";
 
 type EventName =
   | "room:create"

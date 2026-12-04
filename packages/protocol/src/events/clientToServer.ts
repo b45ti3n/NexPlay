@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { HAPTIC_PRESETS, LIMITS } from "../constants.js";
+import { HAPTIC_PRESETS, LIMITS } from "../constants";
 import {
   PlayerIdSchema,
   RoomCodeSchema,
   SecretTokenSchema,
-} from "../models/identifiers.js";
-import { InputPayloadSchema } from "../models/input.js";
-import { LayoutSchema } from "../models/layout.js";
+} from "../models/identifiers";
+import { InputPayloadSchema } from "../models/input";
+import { LayoutSchema } from "../models/layout";
 import {
   A11yPrefsSchema,
   AvatarIdSchema,
   NicknameSchema,
-} from "../models/room.js";
+} from "../models/room";
 
 export const EmptyPayloadSchema = z.object({}).strict();
 

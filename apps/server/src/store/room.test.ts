@@ -1,7 +1,7 @@
 import { TIMEOUTS } from "@nexplay/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "../errors.js";
-import { type PlayerSeat, Room } from "./room.js";
+import { AppError } from "../errors";
+import { type PlayerSeat, Room } from "./room";
 
 const a11y = { largeText: false, reduceFlashing: false, noVibration: false };
 

@@ -1,14 +1,14 @@
-import type { Ack } from "../ack.js";
-import type { ProtocolError } from "../errors.js";
+import type { Ack } from "../ack";
+import type { ProtocolError } from "../errors";
 import type {
   PlayerId,
   RoomCode,
   SecretToken,
   Slot,
-} from "../models/identifiers.js";
-import type { InputPayload } from "../models/input.js";
-import type { Layout } from "../models/layout.js";
-import type { RoomState } from "../models/room.js";
+} from "../models/identifiers";
+import type { InputPayload } from "../models/input";
+import type { Layout } from "../models/layout";
+import type { RoomState } from "../models/room";
 import type {
   GameEndPayload,
   HapticSendPayload,
@@ -19,7 +19,7 @@ import type {
   RoomJoinPayload,
   RoomResumePayload,
   RttPingPayload,
-} from "./clientToServer.js";
+} from "./clientToServer";
 import type {
   HapticReceivePayload,
   InputEvent,
@@ -27,7 +27,7 @@ import type {
   PadLayoutReceivePayload,
   PrivateMessagePayload,
   RoomClosedPayload,
-} from "./serverToClient.js";
+} from "./serverToClient";
 
 export type RoomCreateAckData = {
   code: RoomCode;

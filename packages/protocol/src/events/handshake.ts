@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CLIENT_ROLES, PROTOCOL_VERSION } from "../constants.js";
+import { CLIENT_ROLES, PROTOCOL_VERSION } from "../constants";
 
 export const ClientRoleSchema = z.enum(CLIENT_ROLES);
 export type ClientRole = z.infer<typeof ClientRoleSchema>;

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { ProtocolErrorSchema } from "../errors.js";
-import { PlayerIdSchema } from "../models/identifiers.js";
-import { InputPayloadSchema } from "../models/input.js";
-import { LayoutSchema } from "../models/layout.js";
-import { RoomStateSchema } from "../models/room.js";
-import { HapticPatternSchema, HapticPresetSchema } from "./clientToServer.js";
+import { ProtocolErrorSchema } from "../errors";
+import { PlayerIdSchema } from "../models/identifiers";
+import { InputPayloadSchema } from "../models/input";
+import { LayoutSchema } from "../models/layout";
+import { RoomStateSchema } from "../models/room";
+import { HapticPatternSchema, HapticPresetSchema } from "./clientToServer";
 
 export const RoomClosedPayloadSchema = z.object({
   reason: z.string().optional(),

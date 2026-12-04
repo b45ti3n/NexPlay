@@ -1,4 +1,4 @@
-import type { ErrorCode, ProtocolError } from "./errors.js";
+import type { ErrorCode, ProtocolError } from "./errors";
 
 export const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVALID_MESSAGE: "Invalid message format.",

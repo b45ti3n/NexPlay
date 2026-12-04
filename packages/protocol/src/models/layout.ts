@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LAYOUT_ORIENTATIONS, LIMITS } from "../constants.js";
+import { LAYOUT_ORIENTATIONS, LIMITS } from "../constants";
 
 const ComponentBaseSchema = z.object({
   id: z.string().min(1).max(32),
