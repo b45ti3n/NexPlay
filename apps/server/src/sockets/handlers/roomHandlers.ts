@@ -120,7 +120,7 @@ export function registerRoomHandlers(
     if (!room) {
       return _ack(ackError("ROOM_NOT_FOUND"));
     }
-    roomManager.close(room);
+    roomManager.close(room, undefined);
     _ack(ackOk({}));
   };
 

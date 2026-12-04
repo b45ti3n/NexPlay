@@ -120,7 +120,10 @@ describe("Room", () => {
     vi.advanceTimersByTime(TIMEOUTS.consoleGraceMs);
 
     expect(onClose).toHaveBeenCalledOnce();
-    expect(onClose).toHaveBeenCalledWith(room);
+    expect(onClose).toHaveBeenCalledWith(
+      room,
+      "Console disconnected for too long",
+    );
   });
 
   it("removeAll clears players and outstanding timers", () => {
