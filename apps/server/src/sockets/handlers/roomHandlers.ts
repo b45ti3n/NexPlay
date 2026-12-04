@@ -1,5 +1,5 @@
 import type { ClientToServerEvents } from "@nexplay/protocol";
-import { ackError, ackOk } from "@nexplay/protocol/src/ack";
+import { ackError, ackOk } from "@nexplay/protocol";
 import { toAckError } from "../../errors";
 import type { PlayerSeat } from "../../store/room";
 import type { RoomManager } from "../../store/roomManager";

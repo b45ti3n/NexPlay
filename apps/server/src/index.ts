@@ -1,6 +1,6 @@
 import Fastify from "fastify";
-import { initSocketServer, registerSocketEvents } from "./sockets/index.js";
-import { RoomManager } from "./store/roomManager.js";
+import { initSocketServer, registerSocketEvents } from "./sockets/index";
+import { RoomManager } from "./store/roomManager";
 
 const port = Number(process.env.PORT) || 3000;
 const host = process.env.HOST || "0.0.0.0";
@@ -10,7 +10,9 @@ const io = initSocketServer(app);
 
 const roomManager = new RoomManager(io);
 
-app.get("/health", async () => ({ status: "ok" }));
+app.get("/health", async () => {
+  return { status: "ok", uptime: process.uptime() };
+});
 
 app.ready((err) => {
   if (err) throw err;

@@ -1,6 +1,6 @@
 import { HandshakeAuthSchema, PROTOCOL_VERSION } from "@nexplay/protocol";
 import type { ExtendedError } from "socket.io";
-import type { TypedSocket } from "./types";
+import type { TypedSocket } from "./types.js";
 
 export function handshakeMidleware(
   socket: TypedSocket,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUTTON_STATES, DPAD_DIRECTIONS, LIMITS } from "../constants.js";
+import { BUTTON_STATES, DPAD_DIRECTIONS, LIMITS } from "../constants";
 
 const InputBaseSchema = z.object({
   lr: z.int().nonnegative(),

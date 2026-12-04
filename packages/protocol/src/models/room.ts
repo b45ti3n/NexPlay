@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { AVATAR_IDS, LIMITS, ROOM_PHASES } from "../constants.js";
-import { PlayerIdSchema, RoomCodeSchema, SlotSchema } from "./identifiers.js";
+import { AVATAR_IDS, LIMITS, ROOM_PHASES } from "../constants";
+import { PlayerIdSchema, RoomCodeSchema, SlotSchema } from "./identifiers";
 
 export const RoomPhaseSchema = z.enum(ROOM_PHASES);
 export type RoomPhase = z.infer<typeof RoomPhaseSchema>;
