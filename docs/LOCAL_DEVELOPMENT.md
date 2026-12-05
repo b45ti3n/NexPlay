@@ -16,6 +16,21 @@ pnpm install
 
 ## 2. Start the backend and frontend
 
+Both services read their settings from the `.env` file at the repository root.
+Copy `.env.example` to `.env` and fill it in:
+
+| Variable       | Used by  | Example                 | Meaning                                                        |
+| -------------- | -------- | ----------------------- | -------------------------------------------------------------- |
+| `SERVER_PORT`  | backend  | `3000`                  | port of the HTTP and Socket.IO server (default `3000`)         |
+| `FRONTEND_URL` | backend  | `http://localhost:5173` | origin allowed by CORS (the address the frontend is opened at) |
+| `VITE_PORT`    | frontend | `5173`                  | port of the Vite development server (default `5173`)           |
+| `VITE_API_URL` | frontend | `http://localhost:3000` | address the frontend connects its socket to                    |
+
+To play from a phone, `localhost` refers to the phone itself: use the
+computer's network address in `VITE_API_URL` and `FRONTEND_URL` (for example
+`http://192.168.1.20:3000` and `http://192.168.1.20:5173`), and open the
+frontend at that address on the computer too.
+
 The recommended command starts both services:
 
 ```bash
@@ -24,7 +39,7 @@ pnpm dev
 
 Watch the terminal for both startup messages:
 
-- The backend reports `NexPlay server listening on port 3001`.
+- The backend logs `Server listening at http://…:3000` (the `SERVER_PORT` value).
 - Vite prints a local URL, usually `http://localhost:5173`, and a network URL.
 
 Keep this terminal open while playing. If Vite's default port is busy, use the
@@ -42,13 +57,13 @@ pnpm --filter @nexplay/server dev
 pnpm --filter @nexplay/web dev
 ```
 
-The frontend proxies its WebSocket connection to the backend on port `3001`.
-To use another port, set `NEXPLAY_SERVER_PORT` to the same value for both
-commands. For example:
+The frontend connects directly to `VITE_API_URL` (there is no proxy). To use
+another backend port, change `SERVER_PORT` and the port in `VITE_API_URL`
+together. A variable already set in the shell takes precedence over `.env`:
 
 ```bash
-NEXPLAY_SERVER_PORT=3002 pnpm --filter @nexplay/server dev
-NEXPLAY_SERVER_PORT=3002 pnpm --filter @nexplay/web dev
+SERVER_PORT=3002 pnpm --filter @nexplay/server dev
+VITE_API_URL=http://localhost:3002 pnpm --filter @nexplay/web dev
 ```
 
 ## 3. Create a room on the console

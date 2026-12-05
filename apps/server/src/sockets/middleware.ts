@@ -1,8 +1,23 @@
-import { HandshakeAuthSchema, PROTOCOL_VERSION } from "@nexplay/protocol";
+import {
+  DEFAULT_ERROR_MESSAGES,
+  type ErrorCode,
+  HandshakeAuthSchema,
+  PROTOCOL_VERSION,
+  type ProtocolError,
+} from "@nexplay/protocol";
 import type { ExtendedError } from "socket.io";
 import type { TypedSocket } from "./types.js";
 
-export function handshakeMidleware(
+function handshakeError(code: ErrorCode): ExtendedError {
+  const error: ExtendedError = new Error(code);
+  error.data = {
+    code,
+    message: DEFAULT_ERROR_MESSAGES[code],
+  } satisfies ProtocolError;
+  return error;
+}
+
+export function handshakeMiddleware(
   socket: TypedSocket,
   next: (err?: ExtendedError | undefined) => void,
 ) {
@@ -13,10 +28,9 @@ export function handshakeMidleware(
       version !== undefined && version !== PROTOCOL_VERSION
         ? "VERSION_MISMATCH"
         : "INVALID_MESSAGE";
-    next(new Error(code));
+    next(handshakeError(code));
     return;
   }
-
   socket.data.role = result.data.role;
   next();
 }

@@ -1,14 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { TIMEOUTS } from "@nexplay/protocol";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  a11y,
+  FakeSocketServer,
+  flushMicrotasks,
+} from "../testing/fakeSocketServer";
 import { RoomManager } from "./roomManager";
 
-function makeIo() {
-  const sockets = new Map<string, { emit: ReturnType<typeof vi.fn> }>();
-  const socket = { emit: vi.fn() };
-  sockets.set("console-socket", socket);
-  sockets.set("player-socket", socket);
-  const io = { sockets: { sockets } };
-  return { io, socket };
-}
+afterEach(() => vi.useRealTimers());
 
 describe("RoomManager", () => {
   it("creates and retrieves a room", () => {
@@ -18,6 +17,7 @@ describe("RoomManager", () => {
 
     expect(room.consoleSocketId).toBe("console-socket");
     expect(manager.get(room.code)).toBe(room);
+    manager.closeAll();
   });
 
   it("returns undefined for an unknown room code", () => {
@@ -26,31 +26,69 @@ describe("RoomManager", () => {
     expect(manager.get("XXXXX")).toBeUndefined();
   });
 
-  it("closes a room by clearing its state and removing it from lookup", () => {
+  it("broadcasts one room:state per tick, after the current code", async () => {
+    const server = new FakeSocketServer();
+    const consoleSocket = server.connect("console");
+    const room = server.roomManager.create(consoleSocket.id);
+    consoleSocket.join(room.code);
+
+    room.addPlayer("A", "avatar-01", a11y, "s1");
+    room.addPlayer("B", "avatar-01", a11y, "s2");
+    expect(consoleSocket.eventsNamed("room:state")).toHaveLength(0);
+
+    await flushMicrotasks();
+    const states = consoleSocket.eventsNamed("room:state");
+    expect(states).toHaveLength(1);
+    expect(states[0]).toMatchObject({ rev: 2, players: [{}, {}] });
+    server.roomManager.closeAll();
+  });
+
+  it("closes a room: room:closed to every client, then disconnects them", async () => {
+    const server = new FakeSocketServer();
+    const consoleSocket = server.connect("console");
+    const pad = server.connect("pad");
+    const room = server.roomManager.create(consoleSocket.id);
+    consoleSocket.join(room.code);
+    pad.join(room.code);
+
+    server.roomManager.close(room, "closed for test");
+
+    expect(server.roomManager.get(room.code)).toBeUndefined();
+    for (const socket of [consoleSocket, pad]) {
+      expect(socket.eventsNamed("room:closed")).toEqual([
+        { reason: "closed for test" },
+      ]);
+      expect(socket.connected).toBe(false);
+    }
+  });
+
+  it("closes an idle room from its timer without crashing (unbound close)", async () => {
     vi.useFakeTimers();
-    const { io, socket } = makeIo();
-    const manager = new RoomManager(io as never);
-    const room = manager.create("console-socket");
-    room.players.set("p_ab", {
-      id: "p_ab",
-      slot: 0,
-      nickname: "Alex",
-      avatarId: "avatar-01",
-      connected: true,
-      a11y: { largeText: false, reduceFlashing: false, noVibration: false },
-      token: "player-token",
-      socketId: "player-socket",
-      timeout: setTimeout(() => {}, 20_000),
-    });
+    const server = new FakeSocketServer();
+    const consoleSocket = server.connect("console");
+    const room = server.roomManager.create(consoleSocket.id);
+    consoleSocket.join(room.code);
 
-    manager.close(room, "closed for test");
+    vi.advanceTimersByTime(TIMEOUTS.idleTimeoutMs);
 
-    expect(manager.get(room.code)).toBeUndefined();
-    expect(room.players.size).toBe(0);
+    expect(server.roomManager.get(room.code)).toBeUndefined();
+    expect(consoleSocket.eventsNamed("room:closed")).toEqual([
+      { reason: "Room had no activity for too long" },
+    ]);
     expect(vi.getTimerCount()).toBe(0);
-    expect(socket.emit).toHaveBeenCalledWith("room:closed", {
-      reason: "closed for test",
-    });
-    vi.useRealTimers();
+  });
+
+  it("does not broadcast state for a room closed in the same tick", async () => {
+    const server = new FakeSocketServer();
+    const consoleSocket = server.connect("console");
+    const room = server.roomManager.create(consoleSocket.id);
+    consoleSocket.join(room.code);
+
+    room.addPlayer("A", "avatar-01", a11y, "s1");
+    server.roomManager.close(room, undefined);
+    await flushMicrotasks();
+
+    expect(consoleSocket.eventsNamed("room:state")).toHaveLength(0);
+    expect(consoleSocket.eventsNamed("room:closed")).toEqual([{}]);
   });
 });
