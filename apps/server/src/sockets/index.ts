@@ -1,8 +1,10 @@
+import { LIMITS } from "@nexplay/protocol";
 import type { FastifyInstance } from "fastify";
 import { Server } from "socket.io";
 import type { RoomManager } from "../store/roomManager.js";
 import { registerRoomHandlers } from "./handlers/roomHandlers.js";
-import { handshakeMidleware } from "./middleware.js";
+import { registerSystemHandlers } from "./handlers/systemHandlers.js";
+import { handshakeMiddleware } from "./middleware.js";
 import type { TypedServer } from "./types.js";
 
 export function initSocketServer(fastify: FastifyInstance): TypedServer {
@@ -10,8 +12,10 @@ export function initSocketServer(fastify: FastifyInstance): TypedServer {
     cors: {
       origin: process.env.FRONTEND_URL,
     },
+    transports: ["websocket"],
+    maxHttpBufferSize: LIMITS.maxPayloadBytes,
   });
-  io.use(handshakeMidleware);
+  io.use(handshakeMiddleware);
   return io;
 }
 
@@ -22,6 +26,7 @@ export function registerSocketEvents(
 ) {
   io.on("connection", (socket) => {
     fastify.log.info(`Client connected: ${socket.id}`);
+    registerSystemHandlers(socket, roomManager);
     registerRoomHandlers(io, socket, roomManager);
   });
 }

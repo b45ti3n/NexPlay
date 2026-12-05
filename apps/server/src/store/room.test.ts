@@ -1,12 +1,13 @@
 import { TIMEOUTS } from "@nexplay/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../errors";
+import { a11y } from "../testing/fakeSocketServer";
 import { type PlayerSeat, Room } from "./room";
 
-const a11y = { largeText: false, reduceFlashing: false, noVibration: false };
-
-function makeRoom(onClose = vi.fn()) {
-  return new Room("ABCDE", "console-socket", onClose, "console-token");
+function makeRoom() {
+  const events = { onChange: vi.fn(), onCloseRequest: vi.fn() };
+  const room = new Room("ABCDE", "console-socket", "console-token", events);
+  return { room, events };
 }
 
 function makeSeat(overrides: Partial<PlayerSeat> = {}): PlayerSeat {
@@ -28,17 +29,18 @@ afterEach(() => vi.useRealTimers());
 
 describe("Room", () => {
   it("starts in the lobby with its console connected and no players", () => {
-    const room = makeRoom();
+    const { room } = makeRoom();
 
     expect(room.code).toBe("ABCDE");
     expect(room.phase).toBe("lobby");
+    expect(room.rev).toBe(0);
     expect(room.consoleSocketId).toBe("console-socket");
     expect(room.players.size).toBe(0);
     expect(room.hostId).toBeNull();
   });
 
   it("adds the first player as host in the first slot", () => {
-    const room = makeRoom();
+    const { room } = makeRoom();
 
     const player = room.addPlayer("Alex", "avatar-01", a11y, "player-socket");
 
@@ -55,47 +57,110 @@ describe("Room", () => {
     expect(room.hostId).toBe(player.id);
   });
 
-  it("rejects a nickname already used in the room", () => {
-    const room = makeRoom();
-    const existing = makeSeat();
-    room.players.set(existing.id, existing);
+  it("bumps rev and notifies on every RoomState change", () => {
+    const { room, events } = makeRoom();
+
+    const player = room.addPlayer("Alex", "avatar-01", a11y, "s1");
+    expect(room.rev).toBe(1);
+    room.handlePlayerDisconnect(player.id, "s1");
+    expect(room.rev).toBe(2);
+    room.reconnectPlayer(player.token, "s2");
+    expect(room.rev).toBe(3);
+    room.removePlayer(player.id);
+    expect(room.rev).toBe(4);
+
+    expect(events.onChange).toHaveBeenCalledTimes(4);
+    expect(events.onChange).toHaveBeenCalledWith(room);
+    expect(room.toRoomState().rev).toBe(4);
+  });
+
+  it("rejects a nickname already used in the room, ignoring case", () => {
+    const { room } = makeRoom();
+    room.players.set("p_ab", makeSeat());
 
     expect(() =>
-      room.addPlayer("Alex", "avatar-02", a11y, "another-socket"),
-    ).toThrow(new AppError("NICKNAME_TAKEN"));
+      room.addPlayer("aLEX", "avatar-02", a11y, "another-socket"),
+    ).toThrow(AppError);
+    expect(() =>
+      room.addPlayer("aLEX", "avatar-02", a11y, "another-socket"),
+    ).toThrow(expect.objectContaining({ code: "NICKNAME_TAKEN" }));
+  });
+
+  it("rejects a fifth player", () => {
+    const { room } = makeRoom();
+    for (const name of ["A", "B", "C", "D"]) {
+      room.addPlayer(name, "avatar-01", a11y, `socket-${name}`);
+    }
+
+    expect(() => room.addPlayer("E", "avatar-01", a11y, "s")).toThrow(
+      expect.objectContaining({ code: "ROOM_FULL" }),
+    );
   });
 
   it("reconnects a player by token and clears their grace timeout", () => {
     vi.useFakeTimers();
-    const room = makeRoom();
+    const { room } = makeRoom();
     const timersBeforeReconnect = vi.getTimerCount();
-    const timeout = setTimeout(() => {}, 10_000);
-    const player = makeSeat({ timeout });
+    const player = makeSeat({ timeout: setTimeout(() => {}, 10_000) });
     room.players.set(player.id, player);
 
-    const reconnected = room.reconnectPlayer("player-token", "new-socket");
+    const { player: reconnected, replacedSocketId } = room.reconnectPlayer(
+      "player-token",
+      "new-socket",
+    );
 
     expect(reconnected).toBe(player);
+    expect(replacedSocketId).toBeNull();
     expect(player.connected).toBe(true);
     expect(player.socketId).toBe("new-socket");
     expect(player.timeout).toBe(null);
     expect(vi.getTimerCount()).toBe(timersBeforeReconnect);
   });
 
+  it("reports the socket replaced when the seat is still connected", () => {
+    const { room } = makeRoom();
+    const player = room.addPlayer("Alex", "avatar-01", a11y, "old-socket");
+
+    const { replacedSocketId } = room.reconnectPlayer(
+      player.token,
+      "new-socket",
+    );
+
+    expect(replacedSocketId).toBe("old-socket");
+  });
+
   it("rejects an unknown reconnect token", () => {
-    const room = makeRoom();
+    const { room } = makeRoom();
 
     expect(() => room.reconnectPlayer("unknown", "socket")).toThrow(
       new AppError("UNKNOWN_TOKEN"),
     );
   });
 
+  it("checks the console token even while the console is connected", () => {
+    const { room } = makeRoom();
+
+    expect(() => room.reconnectConsole("bad-token", "intruder")).toThrow(
+      new AppError("UNKNOWN_TOKEN"),
+    );
+    expect(room.consoleSocketId).toBe("console-socket");
+  });
+
+  it("gives the room to a new console socket and reports the old one", () => {
+    const { room } = makeRoom();
+
+    expect(room.reconnectConsole("console-token", "new-console")).toBe(
+      "console-socket",
+    );
+    expect(room.consoleSocketId).toBe("new-console");
+    expect(room.reconnectConsole("console-token", "new-console")).toBeNull();
+  });
+
   it("removes a player and clears their timeout", () => {
     vi.useFakeTimers();
-    const room = makeRoom();
+    const { room } = makeRoom();
     const timersBeforeRemoval = vi.getTimerCount();
-    const timeout = setTimeout(() => {}, 10_000);
-    const player = makeSeat({ timeout });
+    const player = makeSeat({ timeout: setTimeout(() => {}, 10_000) });
     room.players.set(player.id, player);
 
     room.removePlayer(player.id);
@@ -105,30 +170,103 @@ describe("Room", () => {
   });
 
   it("does nothing when asked to remove an unknown player", () => {
-    const room = makeRoom();
+    const { room, events } = makeRoom();
 
     expect(() => room.removePlayer("p_unknown")).not.toThrow();
     expect(room.players.size).toBe(0);
+    expect(events.onChange).not.toHaveBeenCalled();
+  });
+
+  it("passes the host role to the lowest slot, then to nobody", () => {
+    const { room } = makeRoom();
+    const host = room.addPlayer("A", "avatar-01", a11y, "s0");
+    const second = room.addPlayer("B", "avatar-01", a11y, "s1");
+    const third = room.addPlayer("C", "avatar-01", a11y, "s2");
+    room.removePlayer(second.id);
+
+    room.removePlayer(host.id);
+    expect(room.hostId).toBe(third.id);
+    expect(room.toRoomState().players[0]?.isHost).toBe(true);
+
+    room.removePlayer(third.id);
+    expect(room.hostId).toBeNull();
+
+    const next = room.addPlayer("D", "avatar-01", a11y, "s3");
+    expect(room.hostId).toBe(next.id);
+  });
+
+  it("marks a disconnected player and frees the seat after the grace period", () => {
+    vi.useFakeTimers();
+    const { room } = makeRoom();
+    const host = room.addPlayer("A", "avatar-01", a11y, "s0");
+    const other = room.addPlayer("B", "avatar-01", a11y, "s1");
+
+    room.handlePlayerDisconnect(host.id, "s0");
+    expect(host.connected).toBe(false);
+    expect(room.players.has(host.id)).toBe(true);
+
+    vi.advanceTimersByTime(TIMEOUTS.playerGraceMs);
+    expect(room.players.has(host.id)).toBe(false);
+    expect(room.hostId).toBe(other.id);
+  });
+
+  it("ignores the disconnect of a socket that no longer holds the seat", () => {
+    const { room, events } = makeRoom();
+    const player = room.addPlayer("A", "avatar-01", a11y, "old");
+    room.reconnectPlayer(player.token, "new");
+    events.onChange.mockClear();
+
+    room.handlePlayerDisconnect(player.id, "old");
+
+    expect(player.connected).toBe(true);
+    expect(events.onChange).not.toHaveBeenCalled();
   });
 
   it("closes the room after the console grace period", () => {
     vi.useFakeTimers();
-    const onClose = vi.fn();
-    const room = makeRoom(onClose);
+    const { room, events } = makeRoom();
 
-    room.handleConsoleDisconnect();
+    room.handleConsoleDisconnect("console-socket");
     vi.advanceTimersByTime(TIMEOUTS.consoleGraceMs);
 
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(onClose).toHaveBeenCalledWith(
+    expect(events.onCloseRequest).toHaveBeenCalledOnce();
+    expect(events.onCloseRequest).toHaveBeenCalledWith(
       room,
       "Console disconnected for too long",
     );
   });
 
+  it("ignores the disconnect of a replaced console", () => {
+    vi.useFakeTimers();
+    const { room, events } = makeRoom();
+    room.reconnectConsole("console-token", "new-console");
+
+    room.handleConsoleDisconnect("console-socket");
+    vi.advanceTimersByTime(TIMEOUTS.consoleGraceMs);
+
+    expect(room.consoleConnected).toBe(true);
+    expect(events.onCloseRequest).not.toHaveBeenCalled();
+  });
+
+  it("closes the room when idle, and touch() postpones it", () => {
+    vi.useFakeTimers();
+    const { room, events } = makeRoom();
+
+    vi.advanceTimersByTime(TIMEOUTS.idleTimeoutMs - 1);
+    room.touch();
+    vi.advanceTimersByTime(TIMEOUTS.idleTimeoutMs - 1);
+    expect(events.onCloseRequest).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(events.onCloseRequest).toHaveBeenCalledWith(
+      room,
+      "Room had no activity for too long",
+    );
+  });
+
   it("removeAll clears players and outstanding timers", () => {
     vi.useFakeTimers();
-    const room = makeRoom();
+    const { room } = makeRoom();
     room.players.set(
       "p_ab",
       makeSeat({ timeout: setTimeout(() => {}, 20_000) }),

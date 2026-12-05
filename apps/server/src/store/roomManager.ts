@@ -1,3 +1,4 @@
+import type { RoomCode } from "@nexplay/protocol";
 import {
   generateConsoleToken,
   generateRoomCode,
@@ -8,16 +9,19 @@ import { Room } from "./room";
 
 export class RoomManager {
   private readonly io: TypedServer;
-  private readonly rooms = new Map<string, Room>();
+  private readonly rooms = new Map<RoomCode, Room>();
+  private readonly pendingBroadcasts = new Set<Room>();
 
   constructor(io: TypedServer) {
     this.io = io;
   }
 
-  create(consoleSocketId: string) {
+  create(consoleSocketId: string): Room {
     const code = generateUnique(generateRoomCode, (c) => this.rooms.has(c));
-    const consoleToken = generateConsoleToken();
-    const room = new Room(code, consoleSocketId, this.close, consoleToken);
+    const room = new Room(code, consoleSocketId, generateConsoleToken(), {
+      onChange: this.scheduleBroadcast,
+      onCloseRequest: this.close,
+    });
     this.rooms.set(code, room);
     return room;
   }
@@ -26,19 +30,25 @@ export class RoomManager {
     return this.rooms.get(code);
   }
 
-  close(room: Room, reason: string | undefined) {
-    room.players.forEach((p) => {
-      if (!p.socketId) return;
-      this.io.sockets.sockets.get(p.socketId)?.emit("room:closed", { reason });
+  private scheduleBroadcast = (room: Room) => {
+    if (this.pendingBroadcasts.has(room)) return;
+    this.pendingBroadcasts.add(room);
+    queueMicrotask(() => {
+      this.pendingBroadcasts.delete(room);
+      if (this.rooms.get(room.code) !== room) return;
+      this.io.to(room.code).emit("room:state", room.toRoomState());
     });
-    if (room.consoleSocketId) {
-      this.io.sockets.sockets
-        .get(room.consoleSocketId)
-        ?.emit("room:closed", { reason });
-    }
-    room.removeAll();
+  };
+
+  close = (room: Room, reason: string | undefined) => {
+    if (this.rooms.get(room.code) !== room) return;
     this.rooms.delete(room.code);
-  }
+    room.removeAll();
+    this.io
+      .to(room.code)
+      .emit("room:closed", reason === undefined ? {} : { reason });
+    this.io.in(room.code).disconnectSockets(true);
+  };
 
   closeAll() {
     for (const room of this.rooms.values()) {

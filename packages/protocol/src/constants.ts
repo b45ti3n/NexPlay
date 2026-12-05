@@ -60,7 +60,7 @@ export const DPAD_DIRECTIONS = [
   "up-right",
   "down-left",
   "down-right",
-];
+] as const;
 
 export const AVATAR_IDS = [
   "avatar-01",

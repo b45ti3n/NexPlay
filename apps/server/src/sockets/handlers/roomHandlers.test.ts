@@ -1,335 +1,330 @@
-import { describe, expect, it, vi } from "vitest";
-import { RoomManager } from "../../store/roomManager";
-import { registerRoomHandlers } from "./roomHandlers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  type FakeSocket,
+  FakeSocketServer,
+  joinPayload,
+} from "../../testing/fakeSocketServer";
 
-type EventName =
-  | "room:create"
-  | "room:join"
-  | "room:leave"
-  | "room:resume"
-  | "room:close";
-type Handler = (
-  payload: unknown,
-  ack: (response: unknown) => void,
-) => void | Promise<void>;
 type AckResponse = {
   ok: boolean;
   data: Record<string, unknown>;
-  error?: { code: string };
+  error?: { code: string; message: string; details?: unknown };
 };
 
-function makeManager() {
-  const sockets = new Map<string, { emit: ReturnType<typeof vi.fn> }>();
-  const io = { sockets: { sockets } };
-  return { manager: new RoomManager(io as never), sockets };
+const request = (socket: FakeSocket, event: string, payload: unknown = {}) =>
+  socket.request(event, payload) as Promise<AckResponse>;
+
+let server: FakeSocketServer;
+
+async function createRoom() {
+  server = new FakeSocketServer();
+  const consoleSocket = server.connect("console");
+  const created = await request(consoleSocket, "room:create");
+  const code = created.data.code as string;
+  const room = server.roomManager.get(code);
+  if (!room) throw new Error("room not created");
+  return { consoleSocket, created, code, room };
 }
 
-function makeSocket(role: "console" | "pad" = "console") {
-  const handlers = new Map<EventName, Handler>();
-  const socket = {
-    id: `${role}-socket`,
-    data: { role } as {
-      role: "console" | "pad";
-      roomCode?: string;
-      playerId?: string;
-    },
-    on: vi.fn((event: EventName, handler: Handler) =>
-      handlers.set(event, handler),
-    ),
-  };
-  return {
-    socket,
-    emit: async (
-      event: EventName,
-      payload: unknown = {},
-    ): Promise<AckResponse> => {
-      const handler = handlers.get(event);
-      if (!handler) throw new Error(`No handler registered for ${event}`);
-      let response: unknown;
-      await handler(payload, (value) => {
-        response = value;
-      });
-      return response as AckResponse;
-    },
-  };
+async function join(code: string, nickname = "Alex", token?: string) {
+  const pad = server.connect("pad");
+  const response = await request(
+    pad,
+    "room:join",
+    joinPayload(code, nickname, token),
+  );
+  return { pad, response };
 }
 
-const joinPayload = (code: string, nickname = "Alex", token?: string) => ({
-  code,
-  nickname,
-  avatarId: "avatar-01",
-  a11y: { largeText: false, reduceFlashing: false, noVibration: false },
-  ...(token ? { token } : {}),
+afterEach(() => server?.roomManager.closeAll());
+
+describe("room:create", () => {
+  it("creates a room and puts the console in it", async () => {
+    const { consoleSocket, created, code, room } = await createRoom();
+
+    expect(created.ok).toBe(true);
+    expect(created.data.consoleToken).toBe(room.consoleToken);
+    expect(created.data.state).toMatchObject({ code, rev: 0, players: [] });
+    expect(consoleSocket.data.roomCode).toBe(code);
+    expect(consoleSocket.rooms.has(code)).toBe(true);
+  });
+
+  it("rejects pads and a second room for the same connection", async () => {
+    const { consoleSocket } = await createRoom();
+    const pad = server.connect("pad");
+
+    expect(await request(pad, "room:create")).toMatchObject({
+      ok: false,
+      error: { code: "NOT_ALLOWED" },
+    });
+    expect(await request(consoleSocket, "room:create")).toMatchObject({
+      ok: false,
+      error: { code: "NOT_ALLOWED" },
+    });
+  });
 });
 
-describe("registerRoomHandlers", () => {
-  it("registers each room event", () => {
-    const { socket } = makeSocket();
-    registerRoomHandlers({} as never, socket as never, makeManager().manager);
+describe("room:join", () => {
+  it("joins with a case-insensitive code and a trimmed nickname", async () => {
+    const { code } = await createRoom();
 
-    expect(socket.on).toHaveBeenCalledTimes(5);
-    expect(socket.on.mock.calls.map(([event]) => event)).toEqual([
-      "room:create",
-      "room:join",
-      "room:leave",
-      "room:resume",
-      "room:close",
-    ]);
-  });
-
-  it("creates a room for the console", async () => {
-    const { manager } = makeManager();
-    const { socket, emit } = makeSocket();
-    registerRoomHandlers({} as never, socket as never, manager);
-
-    const response = await emit("room:create");
-    const roomCode = response.data.code as string;
-    const room = manager.get(roomCode);
+    const { pad, response } = await join(code.toLowerCase(), "  Alex  ");
 
     expect(response.ok).toBe(true);
-    expect(socket.data.roomCode).toBe(roomCode);
-    expect(response.data.consoleToken).toBe(room?.consoleToken);
+    expect(response.data).toMatchObject({
+      layout: null,
+      layoutRev: 0,
+      slot: 0,
+    });
+    expect(response.data.playerId).toMatch(/^p_/);
+    expect(response.data.token).toBeTruthy();
     expect(response.data.state).toMatchObject({
-      code: response.data.code,
-      players: [],
+      rev: 1,
+      hostId: response.data.playerId,
+      players: [{ nickname: "Alex", isHost: true, connected: true }],
     });
+    expect(pad.data).toMatchObject({
+      roomCode: code,
+      playerId: response.data.playerId,
+    });
+    expect(pad.rooms.has(code)).toBe(true);
   });
 
-  it("rejects room creation from a pad", async () => {
-    const { socket, emit } = makeSocket("pad");
-    const { manager } = makeManager();
-    registerRoomHandlers({} as never, socket as never, manager);
+  it("sends the ack first, then room:state to the console and the pads", async () => {
+    const { consoleSocket, code } = await createRoom();
 
-    expect(await emit("room:create")).toMatchObject({
-      ok: false,
-      error: { code: "NOT_ALLOWED" },
-    });
+    const { pad, response } = await join(code);
+
+    expect(pad.received.map((r) => `${r.kind}:${r.event}`)).toEqual([
+      "ack:room:join",
+      "event:room:state",
+    ]);
+    const [state] = consoleSocket.eventsNamed("room:state");
+    expect(state).toEqual(response.data.state);
   });
 
-  it("joins, sets socket session data, and leaves", async () => {
-    const { manager } = makeManager();
-    const room = manager.create("console-socket");
-    const { socket, emit } = makeSocket("pad");
-    registerRoomHandlers({} as never, socket as never, manager);
+  it("returns protocol errors", async () => {
+    const { code, room } = await createRoom();
+    const consoleSocket = server.connect("console");
+    await join(code, "Alex");
 
-    const joined = await emit("room:join", joinPayload(room.code));
-
-    expect(joined.ok).toBe(true);
-    expect(joined.data).toMatchObject({ layout: null, layoutRev: 0, slot: 0 });
-    expect(joined.data.playerId).toMatch(/^p_/);
-    expect(joined.data.token).toBeTruthy();
-    const playerId = joined.data.playerId as string;
-    expect(socket.data).toMatchObject({
-      roomCode: room.code,
-      playerId,
-    });
-    expect(room.players.get(playerId)?.socketId).toBe(socket.id);
-
-    expect(await emit("room:leave")).toEqual({ ok: true, data: {} });
-    expect(room.players.has(playerId)).toBe(false);
-    manager.closeAll();
-  });
-
-  it("rejects join requests from a console", async () => {
-    const { manager } = makeManager();
-    const { socket, emit } = makeSocket("console");
-    registerRoomHandlers({} as never, socket as never, manager);
-    expect(await emit("room:join", joinPayload("ABCDE"))).toMatchObject({
-      ok: false,
-      error: { code: "NOT_ALLOWED" },
-    });
-  });
-
-  it("returns ROOM_NOT_FOUND for an unknown join code", async () => {
-    const { manager } = makeManager();
-    const { socket, emit } = makeSocket("pad");
-    registerRoomHandlers({} as never, socket as never, manager);
-    expect(await emit("room:join", joinPayload("ABCDE"))).toMatchObject({
+    expect(
+      await request(consoleSocket, "room:join", joinPayload(code)),
+    ).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
+    expect((await join("ZZZZZ")).response).toMatchObject({
       ok: false,
       error: { code: "ROOM_NOT_FOUND" },
     });
+    expect((await join(code, "alex")).response).toMatchObject({
+      ok: false,
+      error: { code: "NICKNAME_TAKEN" },
+    });
+    expect((await join(code, "<script>")).response).toMatchObject({
+      ok: false,
+      error: { code: "NICKNAME_INVALID" },
+    });
+    for (const name of ["B", "C", "D"]) await join(code, name);
+    expect(room.players.size).toBe(4);
+    expect((await join(code, "Eve")).response).toMatchObject({
+      ok: false,
+      error: { code: "ROOM_FULL" },
+    });
   });
 
-  it.each([
-    ["duplicate nickname", "Alex", "NICKNAME_TAKEN"],
-    ["room at capacity", "Eve", "ROOM_FULL"],
-  ])("returns %s errors", async (caseName, nickname, code) => {
-    const { manager } = makeManager();
-    const room = manager.create("console-socket");
-    if (caseName === "duplicate nickname") {
-      room.addPlayer("Alex", "avatar-01", joinPayload(room.code).a11y, "first");
-    } else {
-      for (let index = 0; index < 4; index++) {
-        room.addPlayer(
-          `Player${index}`,
-          "avatar-01",
-          joinPayload(room.code).a11y,
-          `socket-${index}`,
-        );
-      }
-    }
-    const { socket, emit } = makeSocket("pad");
-    registerRoomHandlers({} as never, socket as never, manager);
+  it("refuses a second seat for the same connection", async () => {
+    const { code } = await createRoom();
+    const { pad } = await join(code);
 
     expect(
-      await emit("room:join", joinPayload(room.code, nickname)),
-    ).toMatchObject({ ok: false, error: { code } });
-    manager.closeAll();
+      await request(pad, "room:join", joinPayload(code, "Other")),
+    ).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
   });
 
-  it("maps unexpected join errors to INVALID_MESSAGE", async () => {
-    const { manager } = makeManager();
-    const room = manager.create("console-socket");
-    vi.spyOn(room, "addPlayer").mockImplementation(() => {
-      throw new Error("unexpected");
-    });
-    const { socket, emit } = makeSocket("pad");
-    registerRoomHandlers({} as never, socket as never, manager);
-    expect(await emit("room:join", joinPayload(room.code))).toMatchObject({
-      ok: false,
-      error: { code: "INVALID_MESSAGE" },
-    });
-    manager.closeAll();
-  });
+  it("reclaims a seat with its token after a disconnection", async () => {
+    const { consoleSocket, code } = await createRoom();
+    const { pad, response } = await join(code);
+    const token = response.data.token as string;
 
-  it("reconnects a player with a valid token and rejects an invalid one", async () => {
-    const { manager } = makeManager();
-    const room = manager.create("console-socket");
-    const player = room.addPlayer(
-      "Alex",
-      "avatar-01",
-      joinPayload(room.code).a11y,
-      "old-socket",
-    );
-    room.handlePlayerDisconnect(player.id);
-    const { socket, emit } = makeSocket("pad");
-    registerRoomHandlers({} as never, socket as never, manager);
+    await pad.drop();
+    expect(consoleSocket.eventsNamed("room:state").at(-1)).toMatchObject({
+      players: [{ connected: false }],
+    });
 
-    const rejected = await emit(
-      "room:join",
-      joinPayload(room.code, "Alex", "bad-token"),
-    );
-    expect(rejected).toMatchObject({
+    expect((await join(code, "Alex", "x".repeat(22))).response).toMatchObject({
       ok: false,
       error: { code: "UNKNOWN_TOKEN" },
     });
-    const resumed = await emit(
-      "room:join",
-      joinPayload(room.code, "Alex", player.token),
-    );
+    const { pad: newPad, response: resumed } = await join(code, "Alex", token);
     expect(resumed).toMatchObject({
       ok: true,
-      data: { playerId: player.id, token: player.token },
+      data: { playerId: response.data.playerId, token },
     });
-    expect(player.socketId).toBe(socket.id);
-    expect(player.connected).toBe(true);
-    manager.closeAll();
+    expect(consoleSocket.eventsNamed("room:state").at(-1)).toMatchObject({
+      players: [{ connected: true }],
+    });
+    expect(newPad.eventsNamed("error")).toEqual([]);
   });
 
-  it("handles leave role, missing session data, and a vanished room", async () => {
-    const { manager } = makeManager();
-    const { socket: consoleSocket, emit: consoleEmit } = makeSocket("console");
-    registerRoomHandlers({} as never, consoleSocket as never, manager);
-    expect(await consoleEmit("room:leave")).toMatchObject({
-      ok: false,
-      error: { code: "NOT_ALLOWED" },
-    });
+  it("sends REPLACED to the socket that held the seat", async () => {
+    const { code, room } = await createRoom();
+    const { pad: oldPad, response } = await join(code);
+    const token = response.data.token as string;
 
-    const { socket, emit } = makeSocket("pad");
-    registerRoomHandlers({} as never, socket as never, manager);
-    expect(await emit("room:leave")).toMatchObject({
-      ok: false,
-      error: { code: "INVALID_MESSAGE" },
+    const { pad: newPad } = await join(code, "Alex", token);
+
+    expect(oldPad.eventsNamed("error")).toEqual([
+      expect.objectContaining({ code: "REPLACED" }),
+    ]);
+    expect(oldPad.connected).toBe(false);
+    const seat = room.players.get(response.data.playerId as string);
+    expect(seat).toMatchObject({ connected: true, socketId: newPad.id });
+  });
+});
+
+describe("room:leave", () => {
+  it("frees the seat, passes the host role and leaves the socket room", async () => {
+    const { consoleSocket, code, room } = await createRoom();
+    const { pad: host } = await join(code, "Host");
+    const { response: second } = await join(code, "Second");
+
+    expect(await request(host, "room:leave")).toEqual({ ok: true, data: {} });
+
+    expect(room.players.size).toBe(1);
+    expect(room.hostId).toBe(second.data.playerId);
+    expect(host.data.roomCode).toBeUndefined();
+    expect(host.rooms.has(code)).toBe(false);
+    expect(consoleSocket.eventsNamed("room:state").at(-1)).toMatchObject({
+      hostId: second.data.playerId,
+      players: [{ nickname: "Second", isHost: true }],
     });
-    socket.data.roomCode = "ABCDE";
-    socket.data.playerId = "p_missing";
-    expect(await emit("room:leave")).toEqual({ ok: true, data: {} });
   });
 
-  it("resumes a disconnected console, reports resume errors, and rejects pads", async () => {
-    const { manager } = makeManager();
-    const room = manager.create("old-console");
-    room.handleConsoleDisconnect();
-    const { socket, emit } = makeSocket("console");
-    registerRoomHandlers({} as never, socket as never, manager);
+  it("is refused to consoles and to pads without a seat", async () => {
+    const { consoleSocket } = await createRoom();
+    const pad = server.connect("pad");
+
+    for (const socket of [consoleSocket, pad]) {
+      expect(await request(socket, "room:leave")).toMatchObject({
+        ok: false,
+        error: { code: "NOT_ALLOWED" },
+      });
+    }
+  });
+});
+
+describe("room:resume", () => {
+  it("rejects a bad token even while the console is connected", async () => {
+    const { code } = await createRoom();
+    const intruder = server.connect("console");
 
     expect(
-      await emit("room:resume", {
-        code: "XXXXX",
-        consoleToken: room.consoleToken,
+      await request(intruder, "room:resume", {
+        code,
+        consoleToken: "x".repeat(22),
       }),
+    ).toMatchObject({ ok: false, error: { code: "UNKNOWN_TOKEN" } });
+    expect(intruder.rooms.has(code)).toBe(false);
+  });
+
+  it("resumes after a reload: state, socket room, and room:close work", async () => {
+    const { consoleSocket, created, code, room } = await createRoom();
+    await consoleSocket.drop();
+
+    const reloaded = server.connect("console");
+    const resumed = await request(reloaded, "room:resume", {
+      code: code.toLowerCase(),
+      consoleToken: created.data.consoleToken,
+    });
+
+    expect(resumed).toMatchObject({ ok: true, data: { state: { code } } });
+    expect(room.consoleSocketId).toBe(reloaded.id);
+    expect(room.consoleConnected).toBe(true);
+    expect(reloaded.rooms.has(code)).toBe(true);
+    expect(await request(reloaded, "room:close")).toEqual({
+      ok: true,
+      data: {},
+    });
+  });
+
+  it("sends REPLACED to the console that held the room", async () => {
+    const { consoleSocket, created, code } = await createRoom();
+    const second = server.connect("console");
+
+    await request(second, "room:resume", {
+      code,
+      consoleToken: created.data.consoleToken,
+    });
+
+    expect(consoleSocket.eventsNamed("error")).toEqual([
+      expect.objectContaining({ code: "REPLACED" }),
+    ]);
+    expect(consoleSocket.connected).toBe(false);
+    expect(server.roomManager.get(code)?.consoleConnected).toBe(true);
+  });
+
+  it("returns ROOM_NOT_FOUND and refuses pads", async () => {
+    const { created, code } = await createRoom();
+    const other = server.connect("console");
+    const pad = server.connect("pad");
+    const consoleToken = created.data.consoleToken;
+
+    expect(
+      await request(other, "room:resume", { code: "ZZZZZ", consoleToken }),
     ).toMatchObject({ ok: false, error: { code: "ROOM_NOT_FOUND" } });
     expect(
-      await emit("room:resume", { code: room.code, consoleToken: "bad-token" }),
-    ).toMatchObject({ ok: false, error: { code: "UNKNOWN_TOKEN" } });
-    expect(
-      (
-        await emit("room:resume", {
-          code: room.code,
-          consoleToken: room.consoleToken,
-        })
-      ).ok,
-    ).toBe(true);
-    expect(room.consoleSocketId).toBe(socket.id);
-
-    const { socket: pad, emit: padEmit } = makeSocket("pad");
-    registerRoomHandlers({} as never, pad as never, manager);
-    expect(
-      await padEmit("room:resume", {
-        code: room.code,
-        consoleToken: room.consoleToken,
-      }),
+      await request(pad, "room:resume", { code, consoleToken }),
     ).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
-    manager.closeAll();
+  });
+});
+
+describe("room:close", () => {
+  it("acks, then sends room:closed to everyone and disconnects them", async () => {
+    const { consoleSocket, code } = await createRoom();
+    const { pad } = await join(code);
+
+    const closed = await request(consoleSocket, "room:close");
+
+    expect(closed).toEqual({ ok: true, data: {} });
+    expect(consoleSocket.received.slice(-2)).toEqual([
+      { kind: "ack", event: "room:close", response: { ok: true, data: {} } },
+      {
+        kind: "event",
+        event: "room:closed",
+        payload: { reason: "The console closed the room." },
+      },
+    ]);
+    expect(pad.eventsNamed("room:closed")).toHaveLength(1);
+    expect(consoleSocket.connected).toBe(false);
+    expect(pad.connected).toBe(false);
+    expect(server.roomManager.get(code)).toBeUndefined();
   });
 
-  it("maps unexpected resume errors to INVALID_MESSAGE", async () => {
-    const { manager } = makeManager();
-    const room = manager.create("old-console");
-    room.handleConsoleDisconnect();
-    vi.spyOn(room, "reconnectConsole").mockImplementation(() => {
+  it("is refused to pads and to consoles without a room", async () => {
+    await createRoom();
+    const pad = server.connect("pad");
+    const otherConsole = server.connect("console");
+
+    for (const socket of [pad, otherConsole]) {
+      expect(await request(socket, "room:close")).toMatchObject({
+        ok: false,
+        error: { code: "NOT_ALLOWED" },
+      });
+    }
+  });
+});
+
+describe("unexpected errors", () => {
+  it("are answered with INVALID_MESSAGE", async () => {
+    const { code, room } = await createRoom();
+    vi.spyOn(room, "addPlayer").mockImplementation(() => {
       throw new Error("unexpected");
     });
-    const { socket, emit } = makeSocket("console");
-    registerRoomHandlers({} as never, socket as never, manager);
-    expect(
-      await emit("room:resume", {
-        code: room.code,
-        consoleToken: room.consoleToken,
-      }),
-    ).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
-    manager.closeAll();
-  });
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
-  it("closes the console room and returns its error codes", async () => {
-    const { manager, sockets } = makeManager();
-    const room = manager.create("console-socket");
-    const consoleEmit = vi.fn();
-    sockets.set("console-socket", { emit: consoleEmit });
-    const { socket, emit } = makeSocket("console");
-    registerRoomHandlers({} as never, socket as never, manager);
-
-    expect(await emit("room:close")).toMatchObject({
+    expect((await join(code)).response).toMatchObject({
       ok: false,
       error: { code: "INVALID_MESSAGE" },
     });
-    socket.data.roomCode = "XXXXX";
-    expect(await emit("room:close")).toMatchObject({
-      ok: false,
-      error: { code: "ROOM_NOT_FOUND" },
-    });
-    socket.data.roomCode = room.code;
-    expect(await emit("room:close")).toEqual({ ok: true, data: {} });
-    expect(manager.get(room.code)).toBeUndefined();
-    expect(consoleEmit).toHaveBeenCalledWith("room:closed", {
-      reason: undefined,
-    });
-
-    const { socket: pad, emit: padEmit } = makeSocket("pad");
-    registerRoomHandlers({} as never, pad as never, manager);
-    expect(await padEmit("room:close")).toMatchObject({
-      ok: false,
-      error: { code: "NOT_ALLOWED" },
-    });
+    vi.restoreAllMocks();
   });
 });

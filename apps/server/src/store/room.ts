@@ -29,6 +29,16 @@ export type PlayerSeat = {
   timeout: NodeJS.Timeout | null;
 };
 
+export type RoomEvents = {
+  onChange: (room: Room) => void;
+  onCloseRequest: (room: Room, reason: string | undefined) => void;
+};
+
+export type PlayerReconnection = {
+  player: PlayerSeat;
+  replacedSocketId: string | null;
+};
+
 export function mapSeatsToPlayers(
   seats: ReadonlyMap<PlayerId, PlayerSeat>,
   hostId: PlayerId | null,
@@ -49,9 +59,9 @@ export class Room {
   rev = 0;
   phase: RoomPhase = "lobby";
 
-  consoleSocketId: string | null;
+  consoleSocketId: string;
   readonly consoleToken: string;
-  consoleConnected: boolean = true;
+  consoleConnected = true;
   consoleTimeout: NodeJS.Timeout | null = null;
 
   readonly players = new Map<PlayerId, PlayerSeat>();
@@ -64,18 +74,18 @@ export class Room {
 
   idleTimeout: NodeJS.Timeout | null = null;
 
-  onCloseRequest: (room: Room, reason: string | undefined) => void;
+  private readonly events: RoomEvents;
 
   constructor(
-    code: string,
+    code: RoomCode,
     consoleSocketId: string,
-    onCloseRequest: (room: Room, reason: string | undefined) => void,
     consoleToken: string,
+    events: RoomEvents,
   ) {
     this.code = code;
     this.consoleSocketId = consoleSocketId;
     this.consoleToken = consoleToken;
-    this.onCloseRequest = onCloseRequest;
+    this.events = events;
     this.touch();
   }
 
@@ -91,93 +101,94 @@ export class Room {
     if (occupiedSlots.size >= LIMITS.maxPlayers) {
       throw new AppError("ROOM_FULL");
     }
+    if (this.isNicknameTaken(nickname)) {
+      throw new AppError("NICKNAME_TAKEN");
+    }
     const slot = [0, 1, 2, 3].find(
       (candidate) => !occupiedSlots.has(candidate),
     ) as Slot;
 
-    const id = generateUnique(generatePlayerId, (c) => this.players.has(c));
-    const token = generatePlayerToken();
-
-    const duplicatePlayer = Array.from(this.players.values()).find(
-      (p) => p.nickname === nickname,
-    );
-    if (duplicatePlayer) {
-      throw new AppError("NICKNAME_TAKEN");
-    }
-
     const player: PlayerSeat = {
-      id,
+      id: generateUnique(generatePlayerId, (c) => this.players.has(c)),
       slot,
       nickname,
       avatarId,
       connected: true,
       a11y,
-      token,
+      token: generatePlayerToken(),
       socketId,
       timeout: null,
     };
-    if (this.players.size === 0) {
-      this.hostId = id;
+    this.players.set(player.id, player);
+    if (this.hostId === null) {
+      this.hostId = player.id;
     }
-    this.players.set(id, player);
-
+    this.changed();
     return player;
   }
 
-  reconnectPlayer(token: string, socketId: string): PlayerSeat {
+  reconnectPlayer(token: string, socketId: string): PlayerReconnection {
     const player = Array.from(this.players.values()).find((p) =>
       verifySecretToken(p.token, token),
     );
     if (!player) {
       throw new AppError("UNKNOWN_TOKEN");
     }
-    player.connected = true;
-    if (player.timeout) {
-      clearTimeout(player.timeout);
-    }
-    player.timeout = null;
-    player.socketId = socketId;
+    const replacedSocketId =
+      player.connected && player.socketId !== socketId ? player.socketId : null;
 
-    return player;
+    if (player.timeout) clearTimeout(player.timeout);
+    player.timeout = null;
+    player.connected = true;
+    player.socketId = socketId;
+    this.changed();
+    return { player, replacedSocketId };
   }
 
-  reconnectConsole(token: string, socketId: string) {
-    if (this.consoleConnected) return;
+  reconnectConsole(token: string, socketId: string): string | null {
     if (!verifySecretToken(this.consoleToken, token)) {
       throw new AppError("UNKNOWN_TOKEN");
     }
-    if (this.consoleTimeout) {
-      clearTimeout(this.consoleTimeout);
-    }
+    const replacedSocketId =
+      this.consoleConnected && this.consoleSocketId !== socketId
+        ? this.consoleSocketId
+        : null;
+
+    if (this.consoleTimeout) clearTimeout(this.consoleTimeout);
     this.consoleTimeout = null;
     this.consoleSocketId = socketId;
     this.consoleConnected = true;
+    return replacedSocketId;
   }
 
-  removePlayer(playerId: string) {
+  removePlayer(playerId: PlayerId) {
     const player = this.players.get(playerId);
     if (!player) return;
-    if (player.timeout) {
-      clearTimeout(player.timeout);
-    }
+    if (player.timeout) clearTimeout(player.timeout);
     this.players.delete(playerId);
+    if (this.hostId === playerId) {
+      this.hostId = this.lowestSlotPlayerId();
+    }
+    this.changed();
   }
 
-  handlePlayerDisconnect(playerId: string) {
+  handlePlayerDisconnect(playerId: PlayerId, socketId: string) {
     const player = this.players.get(playerId);
-    if (!player) return;
+    if (!player || player.socketId !== socketId || !player.connected) return;
     player.connected = false;
     if (player.timeout) clearTimeout(player.timeout);
     player.timeout = setTimeout(() => {
       this.removePlayer(playerId);
     }, TIMEOUTS.playerGraceMs);
+    this.changed();
   }
 
-  handleConsoleDisconnect() {
-    if (this.consoleTimeout) clearTimeout(this.consoleTimeout);
+  handleConsoleDisconnect(socketId: string) {
+    if (this.consoleSocketId !== socketId || !this.consoleConnected) return;
     this.consoleConnected = false;
+    if (this.consoleTimeout) clearTimeout(this.consoleTimeout);
     this.consoleTimeout = setTimeout(() => {
-      this.onCloseRequest(this, "Console disconnected for too long");
+      this.events.onCloseRequest(this, "Console disconnected for too long");
     }, TIMEOUTS.consoleGraceMs);
   }
 
@@ -187,20 +198,16 @@ export class Room {
     for (const player of this.players.values()) {
       if (player.timeout) clearTimeout(player.timeout);
     }
+    this.idleTimeout = null;
+    this.consoleTimeout = null;
     this.players.clear();
   }
 
   touch() {
-    if (this.idleTimeout) {
-      clearTimeout(this.idleTimeout);
-    }
+    if (this.idleTimeout) clearTimeout(this.idleTimeout);
     this.idleTimeout = setTimeout(() => {
-      this.onCloseRequest(this, "Room had no activity for too long");
+      this.events.onCloseRequest(this, "Room had no activity for too long");
     }, TIMEOUTS.idleTimeoutMs);
-  }
-
-  bumpRevision() {
-    this.rev++;
   }
 
   toRoomState(): RoomState {
@@ -215,5 +222,25 @@ export class Room {
       rev: this.rev,
       selectedGameId: this.selectedGameId,
     };
+  }
+
+  private isNicknameTaken(nickname: string): boolean {
+    const wanted = nickname.toLocaleLowerCase();
+    return Array.from(this.players.values()).some(
+      (p) => p.nickname.toLocaleLowerCase() === wanted,
+    );
+  }
+
+  private lowestSlotPlayerId(): PlayerId | null {
+    let lowest: PlayerSeat | null = null;
+    for (const seat of this.players.values()) {
+      if (!lowest || seat.slot < lowest.slot) lowest = seat;
+    }
+    return lowest?.id ?? null;
+  }
+
+  private changed() {
+    this.rev++;
+    this.events.onChange(this);
   }
 }
