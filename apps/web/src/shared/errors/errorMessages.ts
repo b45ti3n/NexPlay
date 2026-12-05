@@ -1,4 +1,4 @@
-import type { ClientError, ClientErrorCode } from "../realtime";
+import type { ClientError, ClientErrorCode } from "../../realtime";
 
 /**
  * User-facing text for the error codes the server sends today, plus the

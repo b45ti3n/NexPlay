@@ -68,8 +68,9 @@ VITE_API_URL=http://localhost:3002 pnpm --filter @nexplay/web dev
 
 ## 3. Create a room on the console
 
-1. On the TV or computer, open the local URL printed by Vite.
-2. Select **Create a room**.
+1. On the TV or computer, open the local URL printed by Vite. It opens the
+   console home at `/console`.
+2. Select **Create a room**. The lobby opens at `/console/room/<room-code>`.
 3. Keep the lobby open. It displays the room code and a QR code for players to
    join.
 
@@ -77,14 +78,15 @@ VITE_API_URL=http://localhost:3002 pnpm --filter @nexplay/web dev
 
 1. Connect the phone to the same Wi-Fi network as the computer running NexPlay.
 2. Scan the lobby QR code, or open the Vite **network URL** on the phone and add
-   `/c/<room-code>` to it. For example:
-   `http://192.168.1.20:5173/c/AB234`.
+   `/pad/<room-code>` to it. For example:
+   `http://192.168.1.20:5173/pad/AB234`.
    Use the network URL and port Vite actually printed; `localhost` on a phone
    refers to the phone itself.
-3. Enter a nickname, choose an avatar, and select **Join room**.
+3. Enter a nickname, choose an avatar, and select **Join the room**.
 4. The player appears in the console lobby. The first player to join is marked
    as host; later arrivals appear in the same live list.
-5. Select **Leave room** on the phone when finished.
+5. Select **Leave the room** on the phone when finished. Select **Close the
+   room** on the console to end the room for everyone.
 
 The lobby supports up to four players. If a room code is invalid, the room is
 full, or the server cannot be reached, the phone displays an error on the join

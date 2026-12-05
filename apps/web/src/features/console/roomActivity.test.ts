@@ -1,8 +1,8 @@
 import { type Player, RoomCodeSchema, type RoomState } from "@nexplay/protocol";
 import { describe, expect, it } from "vitest";
-import { describeRoomStateChange } from "./lobby";
+import { describeRoomStateChange } from "./roomActivity";
 
-describe("lobby helpers", () => {
+describe("room activity", () => {
   const code = RoomCodeSchema.parse("ABCDE");
 
   it("describes player arrivals, departures, and reconnections", () => {

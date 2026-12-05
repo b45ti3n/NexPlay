@@ -5,7 +5,9 @@ import {
   LIMITS,
 } from "@nexplay/protocol";
 import { type FormEvent, useState } from "react";
-import type { PlayerProfile } from "../realtime";
+import type { PlayerProfile } from "../../../realtime";
+import { Button } from "../../../shared/ui/Button";
+import { Notice } from "../../../shared/ui/Notice";
 
 const DEFAULT_A11Y: A11yPrefs = {
   largeText: false,
@@ -19,6 +21,10 @@ const A11Y_OPTIONS: { key: keyof A11yPrefs; label: string }[] = [
   { key: "noVibration", label: "No vibration" },
 ];
 
+const LABEL = "font-semibold text-ink-soft";
+const FIELD =
+  "min-h-12 rounded-lg border border-line-control bg-field px-3 py-2.5 text-ink";
+
 type JoinFormProps = {
   /** Prefills the fields (last profile used for this room). */
   initialProfile: PlayerProfile | null;
@@ -27,6 +33,7 @@ type JoinFormProps = {
   onSubmit: (profile: PlayerProfile) => void;
 };
 
+/** Nickname, avatar and accessibility choices sent with `room:join`. */
 export function JoinForm({
   initialProfile,
   submitting,
@@ -48,12 +55,18 @@ export function JoinForm({
 
   return (
     <>
-      <form className="join-form" onSubmit={submit}>
-        <label htmlFor="player-nickname">Nickname</label>
+      <form
+        className="mx-auto grid w-full max-w-110 gap-3 text-left"
+        onSubmit={submit}
+      >
+        <label className={LABEL} htmlFor="player-nickname">
+          Nickname
+        </label>
         <input
           aria-describedby={errorMessage ? "join-error" : undefined}
           aria-invalid={errorMessage ? true : undefined}
           autoComplete="nickname"
+          className={FIELD}
           id="player-nickname"
           maxLength={LIMITS.nicknameMax}
           minLength={LIMITS.nicknameMin}
@@ -62,8 +75,11 @@ export function JoinForm({
           required
           value={nickname}
         />
-        <label htmlFor="player-avatar">Avatar</label>
+        <label className={LABEL} htmlFor="player-avatar">
+          Avatar
+        </label>
         <select
+          className={FIELD}
           id="player-avatar"
           onChange={(event) => setAvatarId(event.target.value as AvatarId)}
           value={avatarId}
@@ -74,10 +90,13 @@ export function JoinForm({
             </option>
           ))}
         </select>
-        <fieldset>
-          <legend>Accessibility</legend>
+        <fieldset className="my-2 grid gap-2.5 rounded-lg border border-line-strong p-3.5">
+          <legend className={LABEL}>Accessibility</legend>
           {A11Y_OPTIONS.map(({ key, label }) => (
-            <label key={key}>
+            <label
+              className="flex items-center gap-2.5 text-ink-soft"
+              key={key}
+            >
               <input
                 checked={a11y[key]}
                 onChange={(event) =>
@@ -87,27 +106,21 @@ export function JoinForm({
                   }))
                 }
                 type="checkbox"
-              />{" "}
+              />
               {label}
             </label>
           ))}
         </fieldset>
-        <button
-          className="create-room-button"
-          disabled={submitting}
-          type="submit"
-        >
+        <Button disabled={submitting} type="submit" variant="primary">
           {submitting ? "Joining…" : "Join the room"}
-        </button>
+        </Button>
       </form>
       {errorMessage && (
-        <p
-          className="room-feedback room-feedback-error"
-          id="join-error"
-          role="alert"
-        >
-          {errorMessage}
-        </p>
+        <div className="mx-auto mt-5 max-w-110" id="join-error">
+          <Notice role="alert" tone="error">
+            {errorMessage}
+          </Notice>
+        </div>
       )}
     </>
   );
