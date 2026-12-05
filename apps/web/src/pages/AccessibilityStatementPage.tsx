@@ -2,17 +2,16 @@ export function AccessibilityStatementPage() {
   return (
     <main className="statement-page">
       <a className="back-link" href="/">
-        Retour à l’accueil
+        Back to home
       </a>
-      <h1>Déclaration d’accessibilité</h1>
+      <h1>Accessibility statement</h1>
       <p>
-        NexPlay s’engage à rendre ses services numériques accessibles,
-        conformément aux critères WCAG 2.2 niveau AA.
+        NexPlay is committed to making its digital services accessible, in line
+        with the WCAG 2.2 level AA criteria.
       </p>
       <p>
-        L’évaluation complète de la conformité de NexPlay est en cours. Cette
-        déclaration sera mise à jour au fur et à mesure des tests
-        d’accessibilité.
+        A full conformance assessment of NexPlay is in progress. This statement
+        will be updated as accessibility testing proceeds.
       </p>
     </main>
   );

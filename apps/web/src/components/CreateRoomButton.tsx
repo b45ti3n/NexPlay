@@ -16,7 +16,7 @@ export function CreateRoomButton({
       onClick={onClick}
       type="button"
     >
-      {isLoading ? "Création du salon…" : "Créer un salon"}
+      {isLoading ? "Creating room…" : "Create a room"}
     </button>
   );
 }

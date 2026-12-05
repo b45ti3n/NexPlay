@@ -1,11 +1,5 @@
 import type { RoomState } from "@nexplay/protocol";
-
-export type LobbySession = {
-  connection: "connected" | "disconnected" | "closed";
-  room: RoomState;
-  activity: string | null;
-  closeReason: string | null;
-};
+import { useEffect, useRef, useState } from "react";
 
 export function describeRoomStateChange(
   previous: RoomState,
@@ -22,19 +16,32 @@ export function describeRoomStateChange(
   for (const player of current.players) {
     const previousPlayer = previousPlayers.get(player.id);
     if (!previousPlayer) {
-      changes.push(`${player.nickname} a rejoint le salon.`);
+      changes.push(`${player.nickname} joined the room.`);
     } else if (!previousPlayer.connected && player.connected) {
-      changes.push(`${player.nickname} s’est reconnecté.`);
+      changes.push(`${player.nickname} reconnected.`);
     } else if (previousPlayer.connected && !player.connected) {
-      changes.push(`${player.nickname} s’est déconnecté.`);
+      changes.push(`${player.nickname} disconnected.`);
     }
   }
 
   for (const player of previous.players) {
     if (!currentPlayers.has(player.id)) {
-      changes.push(`${player.nickname} a quitté le salon.`);
+      changes.push(`${player.nickname} left the room.`);
     }
   }
 
   return changes.length > 0 ? changes.join(" ") : null;
+}
+
+/** Latest "who joined / left / reconnected" sentence, from snapshot diffs. */
+export function useRoomActivity(room: RoomState): string | null {
+  const previous = useRef(room);
+  const [activity, setActivity] = useState<string | null>(null);
+  useEffect(() => {
+    if (previous.current === room) return;
+    const change = describeRoomStateChange(previous.current, room);
+    previous.current = room;
+    if (change) setActivity(change);
+  }, [room]);
+  return activity;
 }

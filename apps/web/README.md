@@ -1,36 +1,36 @@
-# Frontend NexPlay
+# NexPlay frontend
 
-## Prérequis
+## Requirements
 
-- Node.js (version LTS)
-- pnpm (version indiquée dans `package.json` à la racine)
+- Node.js (LTS version)
+- pnpm (version given in the root `package.json`)
 
-Si `pnpm` n'est pas installé, installe-le depuis un répertoire hors du dépôt :
+If `pnpm` is not installed, install it from a directory outside the repository:
 
 ```bash
 npm install --global pnpm@12.18.0
 ```
 
-## Lancer en développement
+## Run in development
 
-Depuis la racine du dépôt :
+From the repository root:
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Ouvre ensuite l’adresse affichée par Vite (habituellement [http://localhost:5173](http://localhost:5173)). Le frontend se connecte au serveur Socket.IO indiqué par `VITE_API_URL` dans le fichier `.env` à la racine. `VITE_PORT` définit le port du serveur de développement Vite. Pour rejoindre depuis un téléphone sur le même réseau, ouvre l’adresse réseau affichée par Vite.
+Then open the address printed by Vite (usually [http://localhost:5173](http://localhost:5173)). The frontend connects to the Socket.IO server given by `VITE_API_URL` in the root `.env` file. `VITE_PORT` sets the port of the Vite dev server. To join from a phone on the same network, open the network address printed by Vite.
 
-Depuis l’accueil, crée un salon sur l’écran principal. Scanne le QR code ou ouvre `/c/<code>` sur un téléphone, puis entre un pseudo pour rejoindre. Les joueurs présents et l’hôte sont mis à jour en direct.
+From the home page, create a room on the main screen. Scan the QR code or open `/c/<code>` on a phone, then enter a nickname to join. The players in the room and the host are updated live.
 
-Pour démarrer uniquement le frontend sans le raccourci racine :
+To start only the frontend, without the root shortcut:
 
 ```bash
 pnpm --filter @nexplay/web dev
 ```
 
-## Compiler pour la production
+## Build for production
 
 ```bash
 pnpm --filter @nexplay/web build

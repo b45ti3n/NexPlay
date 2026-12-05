@@ -19,7 +19,7 @@ function PlayerAvatar({ player }: { player: Player }) {
       aria-hidden="true"
       className={`player-avatar player-avatar-${avatarTone}`}
     >
-      {player.nickname.slice(0, 1).toLocaleUpperCase("fr")}
+      {player.nickname.slice(0, 1).toLocaleUpperCase("en")}
     </span>
   );
 }
@@ -31,8 +31,8 @@ export function LobbyPlayerList({ room }: LobbyPlayerListProps) {
     <section aria-labelledby="players-heading" className="players-panel">
       <header className="panel-heading">
         <div>
-          <p className="panel-kicker">Dans le salon</p>
-          <h2 id="players-heading">Joueurs</h2>
+          <p className="panel-kicker">In the room</p>
+          <h2 id="players-heading">Players</h2>
         </div>
         <span className="player-count">{players.length} / 4</span>
       </header>
@@ -52,10 +52,10 @@ export function LobbyPlayerList({ room }: LobbyPlayerListProps) {
                       : "player-connection player-connection-away"
                   }
                 >
-                  {player.connected ? "Connecté" : "Reconnexion en attente"}
+                  {player.connected ? "Connected" : "Waiting to reconnect"}
                 </span>
               </span>
-              {isHost && <span className="host-label">Hôte</span>}
+              {isHost && <span className="host-label">Host</span>}
             </li>
           );
         })}
@@ -64,7 +64,7 @@ export function LobbyPlayerList({ room }: LobbyPlayerListProps) {
             <span aria-hidden="true" className="empty-avatar">
               +
             </span>
-            <span>En attente d’un joueur</span>
+            <span>Waiting for a player</span>
           </li>
         ))}
       </ul>

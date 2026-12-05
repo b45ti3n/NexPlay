@@ -1,38 +1,49 @@
-import { TIMEOUTS } from "@nexplay/protocol";
+import { type RoomState, TIMEOUTS } from "@nexplay/protocol";
 import { AccessibilityLink } from "../components/AccessibilityLink";
 import { BrandLogo } from "../components/BrandLogo";
 import { FullscreenButton } from "../components/FullscreenButton";
 import { LobbyPlayerList } from "../components/LobbyPlayerList";
 import { RoomCodePanel } from "../components/RoomCodePanel";
-import type { LobbySession } from "../lib/lobby";
+import { useRoomActivity } from "../lib/lobby";
+
+export type LobbyStatus = "online" | "reconnecting" | "ended";
 
 type LobbyPageProps = {
-  onCloseRoom: () => void;
-  onOpenCatalog: () => void;
-  routeError: string | null;
-  session: LobbySession;
+  room: RoomState;
+  status: LobbyStatus;
+  /** Server notice or end-of-room explanation. */
+  message: string | null;
+  /** Absent once the room has ended. */
+  onCloseRoom?: () => void;
 };
 
-function connectionLabel(session: LobbySession) {
-  if (session.connection === "closed") return "Salon fermé";
-  if (session.connection === "disconnected") return "Connexion interrompue";
-  return "En direct";
-}
+const STATUS_LABELS: Record<LobbyStatus, string> = {
+  online: "Live",
+  reconnecting: "Connection lost",
+  ended: "Room closed",
+};
+
+const BADGE_CLASSES: Record<LobbyStatus, string> = {
+  online: "connected",
+  reconnecting: "disconnected",
+  ended: "closed",
+};
 
 export function LobbyPage({
+  room,
+  status,
+  message,
   onCloseRoom,
-  onOpenCatalog,
-  routeError,
-  session,
 }: LobbyPageProps) {
+  const activity = useRoomActivity(room);
   const inactivityMinutes = TIMEOUTS.idleTimeoutMs / 60_000;
-  const connectedPlayers = session.room.players.filter(
+  const connectedPlayers = room.players.filter(
     (player) => player.connected,
   ).length;
   const roomPhaseLabel =
     connectedPlayers === 0
-      ? "En attente des joueurs"
-      : `${connectedPlayers} joueur${connectedPlayers === 1 ? "" : "s"} connecté${connectedPlayers === 1 ? "" : "s"}`;
+      ? "Waiting for players"
+      : `${connectedPlayers} player${connectedPlayers === 1 ? "" : "s"} connected`;
 
   return (
     <div className="app-shell">
@@ -40,18 +51,20 @@ export function LobbyPage({
         <BrandLogo className="brand-logo" />
         <div className="header-actions">
           <span
-            className={`connection-badge connection-badge-${session.connection}`}
+            className={`connection-badge connection-badge-${BADGE_CLASSES[status]}`}
           >
             <span aria-hidden="true" className="connection-dot" />
-            {connectionLabel(session)}
+            {STATUS_LABELS[status]}
           </span>
-          <button
-            className="back-to-lobby-button"
-            onClick={onCloseRoom}
-            type="button"
-          >
-            Fermer le salon
-          </button>
+          {onCloseRoom && (
+            <button
+              className="back-to-lobby-button"
+              onClick={onCloseRoom}
+              type="button"
+            >
+              Close the room
+            </button>
+          )}
           <FullscreenButton />
         </div>
       </header>
@@ -59,56 +72,44 @@ export function LobbyPage({
       <main className="lobby-page">
         <header className="lobby-heading">
           <div>
-            <p className="eyebrow">Salon de jeu</p>
-            <h1>Tout le monde est le bienvenu.</h1>
+            <p className="eyebrow">Game room</p>
+            <h1>Everyone is welcome.</h1>
           </div>
           <p className="room-phase">{roomPhaseLabel}</p>
         </header>
 
-        {session.connection === "disconnected" && (
+        {status === "reconnecting" && (
           <p className="connection-notice" role="status">
-            La connexion au serveur a été interrompue. Les données affichées
-            peuvent ne plus être à jour.
+            The connection to the server was lost. What is shown may be out of
+            date.
           </p>
         )}
 
-        {session.connection === "closed" && (
+        {message && (
           <p className="closed-notice" role="alert">
-            {session.closeReason ??
-              "Le serveur a fermé ce salon après une période d’inactivité."}
-          </p>
-        )}
-
-        {routeError && (
-          <p className="closed-notice" role="alert">
-            {routeError}
+            {message}
           </p>
         )}
 
         <div className="lobby-grid">
-          <RoomCodePanel code={session.room.code} />
-          <LobbyPlayerList room={session.room} />
+          <RoomCodePanel code={room.code} />
+          <LobbyPlayerList room={room} />
         </div>
 
-        <div className="catalogue-action">
-          <p>La partie commence dès que vous choisissez un jeu.</p>
-          <button
-            className="catalogue-button"
-            onClick={onOpenCatalog}
-            type="button"
-          >
-            Choisir un jeu
-          </button>
-        </div>
+        {!onCloseRoom && (
+          <a className="back-link" href="/">
+            Back to home
+          </a>
+        )}
 
         <div className="lobby-updates">
           <p aria-live="polite" className="activity-message" role="status">
-            {session.activity ??
-              "Partagez le code ou le QR pour inviter vos joueurs."}
+            {activity ??
+              "Share the code or the QR code to invite your players."}
           </p>
           <p className="idle-note">
-            Les salons connectés se ferment automatiquement après{" "}
-            {inactivityMinutes} minutes sans activité.
+            Rooms close automatically after {inactivityMinutes} minutes without
+            activity.
           </p>
         </div>
       </main>

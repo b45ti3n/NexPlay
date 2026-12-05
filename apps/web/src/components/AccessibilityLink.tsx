@@ -1,7 +1,7 @@
 export function AccessibilityLink() {
   return (
-    <a className="accessibility-link" href="/accessibilite">
-      Déclaration d’accessibilité
+    <a className="accessibility-link" href="/accessibility">
+      Accessibility statement
     </a>
   );
 }

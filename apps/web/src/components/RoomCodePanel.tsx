@@ -11,13 +11,13 @@ export function RoomCodePanel({ code }: RoomCodePanelProps) {
   return (
     <section aria-labelledby="room-code-heading" className="room-code-panel">
       <div className="room-code-content">
-        <p className="panel-kicker">Prêt à jouer ?</p>
-        <h2 id="room-code-heading">Rejoignez le salon</h2>
+        <p className="panel-kicker">Ready to play?</p>
+        <h2 id="room-code-heading">Join the room</h2>
         <p className="room-instructions">
-          Scannez le QR code ou saisissez ce code sur votre téléphone.
+          Scan the QR code or enter this code on your phone.
         </p>
         <p className="room-code">{code}</p>
-        <p className="room-code-hint">Code du salon</p>
+        <p className="room-code-hint">Room code</p>
       </div>
 
       <div className="qr-code-wrap">
@@ -27,11 +27,11 @@ export function RoomCodePanel({ code }: RoomCodePanelProps) {
           includeMargin
           level="M"
           size={172}
-          title={`QR code pour rejoindre le salon ${code}`}
+          title={`QR code to join room ${code}`}
           value={joinUrl}
         />
         <a className="join-url" href={joinUrl}>
-          Ouvrir sur un téléphone
+          Open on a phone
         </a>
       </div>
     </section>

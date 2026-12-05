@@ -23,7 +23,7 @@ export function FullscreenButton() {
         await document.documentElement.requestFullscreen();
       }
     } catch {
-      setErrorMessage("Le mode plein écran n’a pas pu être activé.");
+      setErrorMessage("Fullscreen mode could not be enabled.");
     }
   };
 
@@ -35,7 +35,7 @@ export function FullscreenButton() {
         onClick={toggleFullscreen}
         type="button"
       >
-        {isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+        {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
       </button>
       {errorMessage && (
         <span className="fullscreen-error" role="status">

@@ -2,15 +2,17 @@ import { AccessibilityLink } from "../components/AccessibilityLink";
 import { BrandLogo } from "../components/BrandLogo";
 import { CreateRoomButton } from "../components/CreateRoomButton";
 import { FullscreenButton } from "../components/FullscreenButton";
+import { errorMessage } from "../lib/errorMessages";
+import type { ClientError } from "../realtime";
 
 type HomePageProps = {
-  errorMessage: string | null;
+  error: ClientError | null;
   isCreatingRoom: boolean;
   onCreateRoom: () => void;
 };
 
 export function HomePage({
-  errorMessage,
+  error,
   isCreatingRoom,
   onCreateRoom,
 }: HomePageProps) {
@@ -23,16 +25,16 @@ export function HomePage({
 
       <main className="home-page">
         <section aria-labelledby="home-title" className="hero">
-          <p className="eyebrow">Jouez ensemble, simplement</p>
-          <h1 id="home-title">Le jeu se passe sur grand écran.</h1>
+          <p className="eyebrow">Play together, simply</p>
+          <h1 id="home-title">The game plays on the big screen.</h1>
           <p className="hero-description">
-            Retrouvez vos amis autour de jeux partagés. Vos téléphones
-            deviennent vos manettes.
+            Gather your friends around shared games. Your phones become your
+            controllers.
           </p>
           <CreateRoomButton isLoading={isCreatingRoom} onClick={onCreateRoom} />
-          {errorMessage && (
+          {error && (
             <p className="room-feedback room-feedback-error" role="alert">
-              {errorMessage}
+              {errorMessage(error)}
             </p>
           )}
         </section>

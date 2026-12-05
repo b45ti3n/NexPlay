@@ -60,14 +60,14 @@ describe("lobby helpers", () => {
         ...room,
         players: [...room.players, newcomer],
       }),
-    ).toBe("Lee a rejoint le salon.");
+    ).toBe("Lee joined the room.");
 
     expect(
       describeRoomStateChange(room, {
         ...room,
         players: room.players.slice(0, 2),
       }),
-    ).toBe("Jo a quitté le salon.");
+    ).toBe("Jo left the room.");
 
     const disconnectedRoom = {
       ...room,
@@ -77,7 +77,7 @@ describe("lobby helpers", () => {
     };
 
     expect(describeRoomStateChange(disconnectedRoom, room)).toBe(
-      "Sam s’est reconnecté.",
+      "Sam reconnected.",
     );
   });
 });
