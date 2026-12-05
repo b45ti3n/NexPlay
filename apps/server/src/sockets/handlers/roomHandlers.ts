@@ -1,132 +1,131 @@
-import type { ClientToServerEvents } from "@nexplay/protocol";
-import { ackError, ackOk } from "@nexplay/protocol";
-import { toAckError } from "../../errors";
+import { ackError, ackOk, DEFAULT_ERROR_MESSAGES } from "@nexplay/protocol";
 import type { PlayerSeat } from "../../store/room";
 import type { RoomManager } from "../../store/roomManager";
 import type { TypedServer, TypedSocket } from "../types";
+import { onRequest } from "../validate";
 
 export function registerRoomHandlers(
-  _io: TypedServer,
+  io: TypedServer,
   socket: TypedSocket,
   roomManager: RoomManager,
 ) {
-  const handleRoomCreate: ClientToServerEvents["room:create"] = async (
-    _payload,
-    _ack,
-  ) => {
-    if (socket.data.role !== "console") {
-      return _ack(ackError("NOT_ALLOWED"));
+  const replaceSocket = (socketId: string | null) => {
+    if (!socketId) return;
+    const previous = io.sockets.sockets.get(socketId);
+    if (!previous) return;
+    previous.emit("error", {
+      code: "REPLACED",
+      message: DEFAULT_ERROR_MESSAGES.REPLACED,
+    });
+    previous.disconnect(true);
+  };
+
+  onRequest(socket, "room:create", (_payload, ack) => {
+    if (socket.data.role !== "console") return ack(ackError("NOT_ALLOWED"));
+    if (socket.data.roomCode) {
+      return ack(
+        ackError("NOT_ALLOWED", "This connection already owns a room."),
+      );
     }
     const room = roomManager.create(socket.id);
     socket.data.roomCode = room.code;
-    _ack(
+    socket.join(room.code);
+    ack(
       ackOk({
         code: room.code,
         consoleToken: room.consoleToken,
         state: room.toRoomState(),
       }),
     );
-  };
+  });
 
-  const handleRoomJoin: ClientToServerEvents["room:join"] = async (
-    _payload,
-    _ack,
-  ) => {
-    if (socket.data.role !== "pad") {
-      return _ack(ackError("NOT_ALLOWED"));
+  onRequest(socket, "room:resume", (payload, ack) => {
+    if (socket.data.role !== "console") return ack(ackError("NOT_ALLOWED"));
+    if (socket.data.roomCode && socket.data.roomCode !== payload.code) {
+      return ack(
+        ackError("NOT_ALLOWED", "This connection already owns another room."),
+      );
     }
-    const room = roomManager.get(_payload.code);
-    if (!room) {
-      return _ack(ackError("ROOM_NOT_FOUND"));
+    const room = roomManager.get(payload.code);
+    if (!room) return ack(ackError("ROOM_NOT_FOUND"));
+
+    const replacedSocketId = room.reconnectConsole(
+      payload.consoleToken,
+      socket.id,
+    );
+    socket.data.roomCode = room.code;
+    socket.join(room.code);
+    room.touch();
+    ack(ackOk({ state: room.toRoomState() }));
+    replaceSocket(replacedSocketId);
+  });
+
+  onRequest(socket, "room:close", (_payload, ack) => {
+    if (socket.data.role !== "console") return ack(ackError("NOT_ALLOWED"));
+    const { roomCode } = socket.data;
+    if (!roomCode) {
+      return ack(ackError("NOT_ALLOWED", "This connection owns no room."));
     }
+    const room = roomManager.get(roomCode);
+    if (!room) return ack(ackError("ROOM_NOT_FOUND"));
+    if (room.consoleSocketId !== socket.id) return ack(ackError("NOT_ALLOWED"));
+
+    ack(ackOk({}));
+    roomManager.close(room, "The console closed the room.");
+  });
+
+  onRequest(socket, "room:join", (payload, ack) => {
+    if (socket.data.role !== "pad") return ack(ackError("NOT_ALLOWED"));
+    if (socket.data.roomCode) {
+      return ack(
+        ackError("NOT_ALLOWED", "This connection already has a seat."),
+      );
+    }
+    const room = roomManager.get(payload.code);
+    if (!room) return ack(ackError("ROOM_NOT_FOUND"));
+
     let player: PlayerSeat;
-    try {
-      if (_payload.token) {
-        player = room.reconnectPlayer(_payload.token, socket.id);
-      } else {
-        player = room.addPlayer(
-          _payload.nickname,
-          _payload.avatarId,
-          _payload.a11y,
-          socket.id,
-        );
-      }
-    } catch (e) {
-      return _ack(toAckError(e));
+    let replacedSocketId: string | null = null;
+    if (payload.token) {
+      ({ player, replacedSocketId } = room.reconnectPlayer(
+        payload.token,
+        socket.id,
+      ));
+    } else {
+      player = room.addPlayer(
+        payload.nickname,
+        payload.avatarId,
+        payload.a11y,
+        socket.id,
+      );
     }
     socket.data.roomCode = room.code;
     socket.data.playerId = player.id;
-    _ack(
+    socket.join(room.code);
+    room.touch();
+    ack(
       ackOk({
-        layout: null,
-        layoutRev: 0,
         playerId: player.id,
+        token: player.token,
         slot: player.slot,
         state: room.toRoomState(),
-        token: player.token,
+        layout: null,
+        layoutRev: 0,
       }),
     );
-  };
+    replaceSocket(replacedSocketId);
+  });
 
-  const handleRoomLeave: ClientToServerEvents["room:leave"] = async (
-    _payload,
-    _ack,
-  ) => {
-    if (socket.data.role !== "pad") {
-      return _ack(ackError("NOT_ALLOWED"));
+  onRequest(socket, "room:leave", (_payload, ack) => {
+    if (socket.data.role !== "pad") return ack(ackError("NOT_ALLOWED"));
+    const { roomCode, playerId } = socket.data;
+    if (!roomCode || !playerId) {
+      return ack(ackError("NOT_ALLOWED", "This connection has no seat."));
     }
-    if (!socket.data.roomCode || !socket.data.playerId) {
-      return _ack(ackError("INVALID_MESSAGE"));
-    }
-    const room = roomManager.get(socket.data.roomCode);
-    room?.removePlayer(socket.data.playerId);
-    _ack(ackOk({}));
-  };
-
-  const handleRoomResume: ClientToServerEvents["room:resume"] = async (
-    _payload,
-    _ack,
-  ) => {
-    if (socket.data.role !== "console") {
-      return _ack(ackError("NOT_ALLOWED"));
-    }
-    const room = roomManager.get(_payload.code);
-    if (!room) {
-      return _ack(ackError("ROOM_NOT_FOUND"));
-    }
-    try {
-      room.reconnectConsole(_payload.consoleToken, socket.id);
-    } catch (e) {
-      return _ack(toAckError(e));
-    }
-    _ack(
-      ackOk({
-        state: room.toRoomState(),
-      }),
-    );
-  };
-
-  const handleRoomClose: ClientToServerEvents["room:close"] = async (
-    _payload,
-    _ack,
-  ) => {
-    if (socket.data.role !== "console") {
-      return _ack(ackError("NOT_ALLOWED"));
-    }
-    if (!socket.data.roomCode) {
-      return _ack(ackError("INVALID_MESSAGE"));
-    }
-    const room = roomManager.get(socket.data.roomCode);
-    if (!room) {
-      return _ack(ackError("ROOM_NOT_FOUND"));
-    }
-    roomManager.close(room, undefined);
-    _ack(ackOk({}));
-  };
-
-  socket.on("room:create", handleRoomCreate);
-  socket.on("room:join", handleRoomJoin);
-  socket.on("room:leave", handleRoomLeave);
-  socket.on("room:resume", handleRoomResume);
-  socket.on("room:close", handleRoomClose);
+    roomManager.get(roomCode)?.removePlayer(playerId);
+    socket.leave(roomCode);
+    socket.data.roomCode = undefined;
+    socket.data.playerId = undefined;
+    ack(ackOk({}));
+  });
 }

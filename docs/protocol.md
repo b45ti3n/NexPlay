@@ -23,13 +23,13 @@ Conventions for the platform channel:
 
 ## 2. Roles and identifiers
 
-| Role      | Who                                 | Notes                                                                          |
-| --------- | ----------------------------------- | ------------------------------------------------------------------------------ |
-| `console` | the screen (TV or computer browser) | Exactly one per room. Runs the game iframe.                                    |
-| `pad`     | a player's phone                    | Up to 4 per room (8 is an optional stretch goal).                              |
-| host      | the **first player** who joined     | Can choose and start games, kick players. Can change later (optional feature). |
+| Role      | Who                                 | Notes                                                                                        |
+| --------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `console` | the screen (TV or computer browser) | Exactly one per room. Runs the game iframe.                                                  |
+| `pad`     | a player's phone                    | Up to 4 per room (8 is an optional stretch goal).                                            |
+| host      | the **first player** who joined     | Can choose and start games, kick players. Changes when the host's seat is freed (see below). |
 
-A new room has no host (`hostId: null`) until the first phone joins.
+A new room has no host (`hostId: null`) until the first phone joins. When the host's seat is freed (`room:leave`, kick, or end of the reconnection grace period), the remaining player with the **lowest `slot`** becomes host; if nobody is left, `hostId` goes back to `null` and the next phone to join becomes host. A host who is only disconnected (grace period running) stays host.
 
 | Identifier         | Format                                                                                                                          | Visibility                                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -51,6 +51,7 @@ io(SERVER_URL, {
 ```
 
 - `v` is the protocol version. A mismatch is refused with `VERSION_MISMATCH` (the connection is closed).
+- A refused handshake reaches the client as Socket.IO's `connect_error`, with `message` set to the error code and `data` set to a `ProtocolError` (section 13): `VERSION_MISMATCH` for another `v`, `INVALID_MESSAGE` for a missing or invalid `auth`. Socket.IO does not retry a refused handshake.
 - The handshake does not create or join a room. That is done with `room:create` / `room:join` (section 5).
 - The server sets a maximum payload size (`maxHttpBufferSize`, initial value 64 KB) and applies stricter limits per schema (section 12).
 
@@ -139,15 +140,22 @@ Closing rules (initial values, tunable by load tests):
 // player:update (pad)       →  ack data: { state: RoomState }
 { nickname?: string, avatarId?: string, a11y?: Partial<A11yPrefs> }
 
-// room:leave (pad), room:close (console)
+// room:leave (pad), room:close (console)  →  ack data: {}
 {}
+
+// room:closed (server → all clients of the room), then the server disconnects them
+{ reason?: string }               // for logs; not localized
+
+// kicked (server → the removed pad), then the server disconnects it
+{ reason?: string }
 ```
 
 `room:join` behaviour:
 
 - **No `token`:** a new seat is created if the room has a free slot. Joining during a game is allowed (the SDK tells the game a player arrived).
 - **With `token`:** if it matches a seat of this room, the seat is reclaimed (see section 11). Otherwise `UNKNOWN_TOKEN`.
-- The nickname is checked and filtered server-side. A rejected nickname returns `NICKNAME_INVALID` or `NICKNAME_TAKEN` with an explicit message and a suggestion (used for the accessible form error, e.g. "This nickname is not allowed. Try another one.").
+- The nickname is checked and filtered server-side. A rejected nickname returns `NICKNAME_INVALID` or `NICKNAME_TAKEN` with an explicit message and a suggestion (used for the accessible form error, e.g. "This nickname is not allowed. Try another one."). Nicknames are unique in a room **ignoring case** ("Alex" and "alex" cannot both join).
+- One connection holds at most one seat: `room:join` from a connection that already has a seat returns `NOT_ALLOWED` (use `room:leave` first). Likewise, a console connection owns at most one room: a second `room:create`, or a `room:resume` of another room, returns `NOT_ALLOWED`.
 
 ### RoomState
 
@@ -485,7 +493,7 @@ sequenceDiagram
   P--xS: connection lost
   S-->>C: room:state (player connected: false)
   Note over S: grace period 60 s
-  P->>S: (auto reconnect) room:join {code, token}
+  P->>S: (auto reconnect) room:join {code, nickname, avatarId, a11y, token}
   S-->>P: ack {state, layout, layoutRev}
   S-->>C: room:state (player connected: true)
 ```
