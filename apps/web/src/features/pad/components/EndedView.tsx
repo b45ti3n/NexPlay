@@ -1,8 +1,10 @@
 import type { PadState } from "../../../realtime";
 import { errorMessage } from "../../../shared/errors/errorMessages";
+import { paths } from "../../../shared/routing/paths";
 import { Button } from "../../../shared/ui/Button";
 import { Notice } from "../../../shared/ui/Notice";
-import { DisplayTitle } from "../../../shared/ui/typography";
+import { TextLink } from "../../../shared/ui/TextLink";
+import { PageTitle } from "../../../shared/ui/typography";
 
 type EndedState = Extract<PadState, { kind: "ended" }>;
 
@@ -27,17 +29,36 @@ type EndedViewProps = {
   onRestart: () => void;
 };
 
-/** The phone after its seat ended, with a way back unless the room is gone. */
+/**
+ * The phone after its seat ended. Leaving was the player's choice, so it is
+ * stated calmly; anything else is an alert. There is always a next step:
+ * back into this room, or another code when this one is gone.
+ */
 export function EndedView({ state, onRestart }: EndedViewProps) {
+  const left = state.reason === "left";
   return (
-    <>
-      <DisplayTitle id="pad-title">You are no longer in the room.</DisplayTitle>
-      <Notice className="my-6" role="alert" tone="error">
+    <div className="flex flex-1 flex-col gap-5">
+      <PageTitle id="pad-title">
+        {left ? "See you soon." : "You're out of the room."}
+      </PageTitle>
+      <Notice role={left ? "status" : "alert"} tone={left ? "info" : "error"}>
         {endMessage(state)}
       </Notice>
-      {state.reason !== "closed" && (
-        <Button onClick={onRestart}>Join again</Button>
+      <div className="flex-1" />
+      {state.reason === "closed" ? (
+        <TextLink className="self-center" to={paths.console}>
+          Enter another code
+        </TextLink>
+      ) : (
+        <Button
+          className="w-full"
+          onClick={onRestart}
+          size="lg"
+          variant="primary"
+        >
+          Join again
+        </Button>
       )}
-    </>
+    </div>
   );
 }

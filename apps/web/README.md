@@ -70,9 +70,17 @@ Imports go one way: `app` → `features` → `shared` → `realtime`. A feature 
 - Every incoming payload is checked against the protocol schemas; an invalid one is logged and dropped.
 - Reconnection follows §11: on every `connect`, the console sends `room:resume` and the pad sends `room:join` with its stored token.
 
-## Styling
+## Styling: the "Soft Clay" charter
 
-Tailwind CSS v4. All colors, fonts and fluid text sizes are tokens in `src/app/theme.css` (`@theme`). The default Tailwind palette is switched off, so components can only use these tokens: change the look there, not in the components.
+Tailwind CSS v4. Every color, font, shadow, radius and fluid text size is a token in `src/app/theme.css` (`@theme`). The default Tailwind palette is switched off, so components can only use these tokens: change the look there, not in the components. The reference design is the "nexplay UI directions" canvas (B2 · Soft Clay).
+
+- **Colors:** peach page (`page`), white cards (`card`), plum text (`ink`, `ink-muted`, `ink-subtle`), mint main action (`primary`), and one color per seat (`player-0` to `player-3`, plus `player-4` for the fifth room-code tile).
+- **Type:** Baloo 2 for titles and buttons (`font-display`), Nunito for text (`font-sans`). Both are self-hosted through Fontsource, so nothing is loaded from Google: rooms work on a LAN without internet.
+- **Shapes:** very rounded cards (`rounded-card`), pill buttons, the clay shadow under the main button (`shadow-clay`).
+- **Avatars:** the 12 protocol avatars are glyphs on a disc (`shared/ui/Avatar.tsx`), colored by seat once the player is in the room.
+- **Appearances:** light by default, dark when the system asks for it (`prefers-color-scheme`), and stronger text and outlines with Increase Contrast (`prefers-contrast: more`, the `contrast-more:` variant). The overrides sit at the end of `theme.css`. Player colors stay pastel in every appearance; what sits on them uses `on-player`. The QR code is always dark on `qr-paper`, because phones fail to scan an inverted code or one without a light quiet zone.
+- **Accessibility:** every text color pair is at least 4.5:1, in all three appearances. Focus and selection use `ink`, because the mint is too light for a 3:1 outline on white. A status dot always comes with a word. Text on the TV is never smaller than 16 px.
+- **Writing:** sentence case everywhere; actions are a verb plus "room" (**Create room**, **Join room**, **Leave room**, **Close room**). An action that cannot be undone asks first in a `ConfirmDialog`, with focus on **Cancel**.
 
 ## Tests and checks
 

@@ -1,19 +1,33 @@
 import type { ComponentProps } from "react";
 import { cx } from "./cx";
 
-type ButtonVariant = "primary" | "secondary";
+type ButtonVariant = "primary" | "secondary" | "danger";
+type ButtonSize = "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
+  // Mint clay: a solid shade under it that flattens when pressed.
   primary:
-    "min-h-14 rounded-xl bg-accent px-8 py-3.5 text-lg font-bold text-on-accent enabled:hover:bg-accent-hover disabled:cursor-wait disabled:opacity-70",
+    "mb-2 bg-primary text-on-primary shadow-clay enabled:hover:bg-primary-hover enabled:active:translate-y-1 enabled:active:shadow-clay-pressed",
   secondary:
-    "min-h-11 rounded-md border border-line-control px-4 py-2.5 text-ink-soft hover:border-accent hover:bg-surface-raised max-sm:min-h-9 max-sm:px-2.5 max-sm:py-1.5 max-sm:text-sm",
+    "bg-card text-ink shadow-soft enabled:hover:bg-card-soft enabled:active:translate-y-0.5 contrast-more:ring-2 contrast-more:ring-ink",
+  // For an action that cannot be undone, once confirmed.
+  danger:
+    "bg-danger-bg text-danger-ink shadow-soft enabled:active:translate-y-0.5 contrast-more:ring-2 contrast-more:ring-danger-ink",
 };
 
-type ButtonProps = ComponentProps<"button"> & { variant?: ButtonVariant };
+const SIZES: Record<ButtonSize, string> = {
+  md: "h-11 px-6 text-lg",
+  lg: "h-19 px-12 text-[1.75rem]",
+};
+
+type ButtonProps = ComponentProps<"button"> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+};
 
 export function Button({
   variant = "secondary",
+  size = "md",
   className,
   type = "button",
   ...props
@@ -21,8 +35,9 @@ export function Button({
   return (
     <button
       className={cx(
-        "cursor-pointer transition-colors motion-reduce:transition-none",
+        "inline-flex cursor-pointer items-center justify-center rounded-full font-display font-bold transition motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60",
         VARIANTS[variant],
+        SIZES[size],
         className,
       )}
       type={type}

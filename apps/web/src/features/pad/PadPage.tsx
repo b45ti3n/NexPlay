@@ -1,10 +1,10 @@
 import type { RoomCode } from "@nexplay/protocol";
 import { usePadSession } from "../../realtime";
 import { errorMessage } from "../../shared/errors/errorMessages";
-import { FullscreenButton } from "../../shared/ui/FullscreenButton";
-import { AppShell, CenteredMain } from "../../shared/ui/layout";
+import { AppShell, NarrowMain } from "../../shared/ui/layout";
 import { Notice } from "../../shared/ui/Notice";
-import { DisplayTitle, Eyebrow, Lead } from "../../shared/ui/typography";
+import { Pill } from "../../shared/ui/Pill";
+import { Lead, PageTitle } from "../../shared/ui/typography";
 import { EndedView } from "./components/EndedView";
 import { JoinedView } from "./components/JoinedView";
 import { JoinForm } from "./components/JoinForm";
@@ -14,14 +14,14 @@ export function PadPage({ code }: { code: RoomCode }) {
   const { session, state } = usePadSession(code);
 
   return (
-    <AppShell actions={<FullscreenButton />}>
-      <CenteredMain labelledBy="pad-title">
-        <Eyebrow>Room {code}</Eyebrow>
-
+    <AppShell actions={<Pill>Room {code}</Pill>}>
+      <NarrowMain labelledBy="pad-title">
         {state.kind === "form" && (
           <>
-            <DisplayTitle id="pad-title">Join the game.</DisplayTitle>
-            <Lead>Choose a nickname to enter the room.</Lead>
+            <div className="flex flex-col gap-1.5">
+              <PageTitle id="pad-title">Join a room</PageTitle>
+              <Lead>Pick a name and an avatar for the big screen.</Lead>
+            </div>
             <JoinForm
               errorMessage={state.error ? errorMessage(state.error) : null}
               initialProfile={state.profile}
@@ -34,9 +34,9 @@ export function PadPage({ code }: { code: RoomCode }) {
 
         {state.kind === "rejoining" && (
           <>
-            <DisplayTitle id="pad-title">Rejoining the room…</DisplayTitle>
-            <Notice className="mt-6" role="status" tone="warning">
-              Reconnecting.
+            <PageTitle id="pad-title">Rejoining…</PageTitle>
+            <Notice role="status" tone="info">
+              Getting your seat back in room {code}.
             </Notice>
           </>
         )}
@@ -48,7 +48,7 @@ export function PadPage({ code }: { code: RoomCode }) {
         {state.kind === "ended" && (
           <EndedView onRestart={() => session.restart()} state={state} />
         )}
-      </CenteredMain>
+      </NarrowMain>
     </AppShell>
   );
 }

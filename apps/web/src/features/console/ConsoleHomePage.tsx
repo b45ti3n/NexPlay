@@ -5,9 +5,11 @@ import { errorMessage } from "../../shared/errors/errorMessages";
 import { paths } from "../../shared/routing/paths";
 import { Button } from "../../shared/ui/Button";
 import { FullscreenButton } from "../../shared/ui/FullscreenButton";
-import { AppShell, CenteredMain } from "../../shared/ui/layout";
+import { AppShell } from "../../shared/ui/layout";
 import { Notice } from "../../shared/ui/Notice";
-import { DisplayTitle, Eyebrow, Lead } from "../../shared/ui/typography";
+import { HeroTitle, Highlight, Lead } from "../../shared/ui/typography";
+import { HomeIllustration } from "./components/HomeIllustration";
+import { JoinCodeForm } from "./components/JoinCodeForm";
 
 /** `/console`: the big screen's home, where a room is created. */
 export function ConsoleHomePage() {
@@ -28,28 +30,37 @@ export function ConsoleHomePage() {
 
   return (
     <AppShell actions={<FullscreenButton />}>
-      <CenteredMain labelledBy="home-title">
-        <Eyebrow>Play together, simply</Eyebrow>
-        <DisplayTitle id="home-title">
-          The game plays on the big screen.
-        </DisplayTitle>
-        <Lead>
-          Gather your friends around shared games. Your phones become your
-          controllers.
-        </Lead>
-        <Button
-          disabled={creating}
-          onClick={() => void createRoom()}
-          variant="primary"
-        >
-          {creating ? "Creating room…" : "Create a room"}
-        </Button>
-        {state.kind === "idle" && state.error && (
-          <Notice className="mt-5" role="alert" tone="error">
-            {errorMessage(state.error)}
-          </Notice>
-        )}
-      </CenteredMain>
+      <main
+        aria-labelledby="home-title"
+        className="relative flex flex-1 items-center gap-9 py-10"
+      >
+        <div className="flex flex-1 flex-col gap-6.5">
+          <HeroTitle id="home-title">
+            Your phone is the <Highlight>controller.</Highlight>
+          </HeroTitle>
+          <Lead className="max-w-130">
+            Open a room on the big screen, join from your phone and play
+            together. Nothing to install.
+          </Lead>
+          <div className="mt-1.5 flex flex-wrap items-end gap-6.5">
+            <Button
+              disabled={creating}
+              onClick={() => void createRoom()}
+              size="lg"
+              variant="primary"
+            >
+              {creating ? "Creating room…" : "Create room"}
+            </Button>
+            <JoinCodeForm />
+          </div>
+          {state.kind === "idle" && state.error && (
+            <Notice className="max-w-130" role="alert" tone="error">
+              {errorMessage(state.error)}
+            </Notice>
+          )}
+        </div>
+        <HomeIllustration className="w-[min(500px,40vw)] shrink-0 overflow-visible max-lg:hidden" />
+      </main>
     </AppShell>
   );
 }

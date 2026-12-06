@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
+import { Button } from "./Button";
 
+/**
+ * Puts the console in fullscreen, for the TV. Hidden where the browser has no
+ * fullscreen for pages (Safari on iPhone): a button that can only fail is noise.
+ */
 export function FullscreenButton() {
+  if (!document.fullscreenEnabled) return null;
+  return <FullscreenToggle />;
+}
+
+function FullscreenToggle() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,17 +32,12 @@ export function FullscreenButton() {
 
   return (
     <div className="relative">
-      <button
-        aria-pressed={isFullscreen}
-        className="min-h-11 cursor-pointer rounded-full border border-line-control bg-white/5 px-4 py-2.5 transition-colors hover:bg-white/10 motion-reduce:transition-none max-sm:max-w-37.5 max-sm:px-3 max-sm:text-sm"
-        onClick={() => void toggle()}
-        type="button"
-      >
+      <Button aria-pressed={isFullscreen} onClick={() => void toggle()}>
         {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-      </button>
+      </Button>
       {error && (
         <span
-          className="absolute top-[calc(100%+8px)] right-0 w-max max-w-[min(280px,80vw)] text-right text-sm text-danger-ink"
+          className="absolute top-[calc(100%+10px)] right-0 w-max max-w-[min(280px,80vw)] rounded-2xl bg-danger-bg px-3 py-1.5 text-right text-danger-ink"
           role="status"
         >
           {error}

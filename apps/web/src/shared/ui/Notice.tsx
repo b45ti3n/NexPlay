@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 
-type NoticeTone = "warning" | "error";
+type NoticeTone = "info" | "warning" | "error";
 
+/** Info: neutral progress. Warning: degraded but working. Error: stopped. */
 const TONES: Record<NoticeTone, string> = {
-  warning: "border-warning text-warning-ink",
-  error: "border-danger text-danger-ink",
+  info: "bg-card text-ink shadow-soft contrast-more:ring-2 contrast-more:ring-ink",
+  warning: "bg-warning-bg text-warning-ink",
+  error: "bg-danger-bg text-danger-ink",
 };
 
 type NoticeProps = {
@@ -16,12 +18,12 @@ type NoticeProps = {
   children: ReactNode;
 };
 
-/** A message about the connection or the room, set apart by a side bar. */
+/** A message about the connection or the room, in a soft colored pill. */
 export function Notice({ tone, role, className, children }: NoticeProps) {
   return (
     <p
       className={cx(
-        "border-l-3 bg-surface-raised px-4 py-3 text-left",
+        "rounded-3xl px-6 py-3.5 text-left font-extrabold",
         TONES[tone],
         className,
       )}

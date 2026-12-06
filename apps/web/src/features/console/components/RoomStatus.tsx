@@ -1,5 +1,5 @@
 import { paths } from "../../../shared/routing/paths";
-import { AppShell, CenteredMain } from "../../../shared/ui/layout";
+import { AppShell, NarrowMain } from "../../../shared/ui/layout";
 import { Notice } from "../../../shared/ui/Notice";
 import { TextLink } from "../../../shared/ui/TextLink";
 
@@ -13,19 +13,15 @@ type RoomStatusProps = {
 export function RoomStatus({ message, pending = false }: RoomStatusProps) {
   return (
     <AppShell>
-      <CenteredMain>
+      <NarrowMain className="items-center justify-center text-center">
         <Notice
           role={pending ? "status" : "alert"}
-          tone={pending ? "warning" : "error"}
+          tone={pending ? "info" : "error"}
         >
           {message}
         </Notice>
-        {!pending && (
-          <TextLink className="mt-5 inline-block" to={paths.console}>
-            Back to home
-          </TextLink>
-        )}
-      </CenteredMain>
+        {!pending && <TextLink to={paths.console}>Back to home</TextLink>}
+      </NarrowMain>
     </AppShell>
   );
 }

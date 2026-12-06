@@ -3,11 +3,13 @@ import {
   AVATAR_IDS,
   type AvatarId,
   LIMITS,
+  NicknameSchema,
 } from "@nexplay/protocol";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import type { PlayerProfile } from "../../../realtime";
 import { Button } from "../../../shared/ui/Button";
 import { Notice } from "../../../shared/ui/Notice";
+import { AvatarPicker } from "./AvatarPicker";
 
 const DEFAULT_A11Y: A11yPrefs = {
   largeText: false,
@@ -21,9 +23,16 @@ const A11Y_OPTIONS: { key: keyof A11yPrefs; label: string }[] = [
   { key: "noVibration", label: "No vibration" },
 ];
 
-const LABEL = "font-semibold text-ink-soft";
-const FIELD =
-  "min-h-12 rounded-lg border border-line-control bg-field px-3 py-2.5 text-ink";
+const LABEL = "font-display text-lg font-semibold text-ink-muted";
+
+const NAME_HINT = `Up to ${LIMITS.nicknameMax} characters.`;
+
+/** What to fix in the name, or null when the server will accept it. */
+function nicknameProblem(nickname: string): string | null {
+  if (nickname.trim() === "") return "Enter a name.";
+  if (NicknameSchema.safeParse(nickname).success) return null;
+  return "Use only letters, numbers, spaces, hyphens and underscores.";
+}
 
 type JoinFormProps = {
   /** Prefills the fields (last profile used for this room). */
@@ -33,7 +42,7 @@ type JoinFormProps = {
   onSubmit: (profile: PlayerProfile) => void;
 };
 
-/** Nickname, avatar and accessibility choices sent with `room:join`. */
+/** Name, avatar and accessibility choices sent with `room:join`. */
 export function JoinForm({
   initialProfile,
   submitting,
@@ -47,58 +56,79 @@ export function JoinForm({
   const [a11y, setA11y] = useState<A11yPrefs>(
     initialProfile?.a11y ?? DEFAULT_A11Y,
   );
+  // Checked live once the field has been left or submitted, not while the
+  // first letters are typed.
+  const [touched, setTouched] = useState(false);
+  const nicknameRef = useRef<HTMLInputElement>(null);
+  const problem = touched ? nicknameProblem(nickname) : null;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!submitting) onSubmit({ nickname, avatarId, a11y });
+    if (submitting) return;
+    if (nicknameProblem(nickname)) {
+      setTouched(true);
+      nicknameRef.current?.focus();
+      return;
+    }
+    onSubmit({ nickname, avatarId, a11y });
   };
 
+  const describedBy = [
+    problem ? "nickname-problem" : "nickname-hint",
+    errorMessage ? "join-error" : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <>
-      <form
-        className="mx-auto grid w-full max-w-110 gap-3 text-left"
-        onSubmit={submit}
-      >
+    <form className="flex flex-col gap-5.5" noValidate onSubmit={submit}>
+      <div className="flex flex-col gap-2.5">
         <label className={LABEL} htmlFor="player-nickname">
-          Nickname
+          Name
         </label>
         <input
-          aria-describedby={errorMessage ? "join-error" : undefined}
-          aria-invalid={errorMessage ? true : undefined}
+          aria-describedby={describedBy}
+          aria-invalid={problem ? true : undefined}
+          autoCapitalize="words"
           autoComplete="nickname"
-          className={FIELD}
+          className="h-16 w-full rounded-full bg-card px-6.5 text-xl font-extrabold shadow-soft aria-invalid:ring-3 aria-invalid:ring-danger-ink contrast-more:ring-2 contrast-more:ring-ink"
+          enterKeyHint="go"
           id="player-nickname"
           maxLength={LIMITS.nicknameMax}
-          minLength={LIMITS.nicknameMin}
+          onBlur={() => setTouched(true)}
           onChange={(event) => setNickname(event.target.value)}
-          pattern="[a-zA-Z0-9 _\-]+"
+          ref={nicknameRef}
           required
+          spellCheck={false}
           value={nickname}
         />
-        <label className={LABEL} htmlFor="player-avatar">
-          Avatar
-        </label>
-        <select
-          className={FIELD}
-          id="player-avatar"
-          onChange={(event) => setAvatarId(event.target.value as AvatarId)}
-          value={avatarId}
-        >
-          {AVATAR_IDS.map((id) => (
-            <option key={id} value={id}>
-              {id.replace("avatar-", "Avatar ")}
-            </option>
-          ))}
-        </select>
-        <fieldset className="my-2 grid gap-2.5 rounded-lg border border-line-strong p-3.5">
-          <legend className={LABEL}>Accessibility</legend>
+        {problem ? (
+          <p
+            className="px-6.5 font-extrabold text-danger-ink"
+            id="nickname-problem"
+          >
+            {problem}
+          </p>
+        ) : (
+          <p className="px-6.5 text-ink-muted" id="nickname-hint">
+            {NAME_HINT}
+          </p>
+        )}
+      </div>
+
+      <AvatarPicker onChange={setAvatarId} value={avatarId} />
+
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className={`${LABEL} mb-2.5`}>Accessibility</legend>
+        <div className="flex flex-wrap gap-2.5">
           {A11Y_OPTIONS.map(({ key, label }) => (
             <label
-              className="flex items-center gap-2.5 text-ink-soft"
+              className="flex cursor-pointer items-center gap-2.5 rounded-full bg-card px-4 py-2.5 font-extrabold shadow-soft has-checked:bg-blob-mint has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
               key={key}
             >
               <input
                 checked={a11y[key]}
+                className="size-5 accent-ink"
                 onChange={(event) =>
                   setA11y((current) => ({
                     ...current,
@@ -110,18 +140,26 @@ export function JoinForm({
               {label}
             </label>
           ))}
-        </fieldset>
-        <Button disabled={submitting} type="submit" variant="primary">
-          {submitting ? "Joining…" : "Join the room"}
-        </Button>
-      </form>
+        </div>
+      </fieldset>
+
       {errorMessage && (
-        <div className="mx-auto mt-5 max-w-110" id="join-error">
+        <div id="join-error">
           <Notice role="alert" tone="error">
             {errorMessage}
           </Notice>
         </div>
       )}
-    </>
+
+      <Button
+        className="mt-2 w-full"
+        disabled={submitting}
+        size="lg"
+        type="submit"
+        variant="primary"
+      >
+        {submitting ? "Joining…" : "Join room"}
+      </Button>
+    </form>
   );
 }

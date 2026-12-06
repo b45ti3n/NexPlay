@@ -1,7 +1,33 @@
 import type { ReactNode } from "react";
-import logoUrl from "../../../../../docs/assets/logo.svg";
+import { Link } from "react-router";
 import { paths } from "../routing/paths";
+import { cx } from "./cx";
 import { TextLink } from "./TextLink";
+
+/** The two soft circles in the corners of every screen. */
+function Blobs() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <div className="absolute -top-32 -right-28 size-[clamp(280px,32vw,420px)] rounded-full bg-blob-lilac" />
+      <div className="absolute -bottom-32 -left-24 size-[clamp(260px,26vw,340px)] rounded-full bg-blob-mint" />
+    </div>
+  );
+}
+
+/** The "nexplay" wordmark, back to the console home. */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <Link
+      className={cx(
+        "font-display text-[2.5rem] leading-none font-bold tracking-[-0.01em] max-sm:text-[2.125rem]",
+        className,
+      )}
+      to={paths.console}
+    >
+      nexplay
+    </Link>
+  );
+}
 
 type AppShellProps = {
   /** Controls on the right of the header (status, buttons). */
@@ -10,48 +36,49 @@ type AppShellProps = {
   children: ReactNode;
 };
 
-/** Header with the logo, the page, and a footer with the accessibility link. */
+/** Page background, header with the wordmark, and the accessibility link. */
 export function AppShell({ actions, children }: AppShellProps) {
   return (
-    <div className="flex min-h-screen flex-col px-[clamp(20px,5vw,72px)] pt-7 pb-6 max-sm:pt-5">
-      <header className="flex min-h-14 items-center justify-between gap-6 max-sm:items-start">
-        <img
-          alt="NexPlay"
-          className="block h-auto w-[min(250px,42vw)]"
-          height="180"
-          src={logoUrl}
-          width="500"
-        />
+    <div className="relative flex min-h-screen flex-col overflow-hidden px-[clamp(24px,4.5vw,56px)] pt-9 pb-6">
+      <Blobs />
+      <header className="relative flex flex-wrap items-center justify-between gap-4">
+        <Wordmark />
         {actions && (
-          <div className="flex items-center gap-4 max-sm:flex-col-reverse max-sm:items-end max-sm:gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             {actions}
           </div>
         )}
       </header>
       {children}
-      <footer className="flex justify-center pt-6">
+      <footer className="relative flex justify-center pt-6">
         <TextLink to={paths.accessibility}>Accessibility statement</TextLink>
       </footer>
     </div>
   );
 }
 
-type CenteredMainProps = {
-  /** Id of the heading that names the section. */
+type NarrowMainProps = {
+  /** Id of the heading that names the page. */
   labelledBy?: string;
+  className?: string;
   children: ReactNode;
 };
 
-/** A single centered column: home, pad and status screens. */
-export function CenteredMain({ labelledBy, children }: CenteredMainProps) {
+/** A single column, phone width: the pad screens and short messages. */
+export function NarrowMain({
+  labelledBy,
+  className,
+  children,
+}: NarrowMainProps) {
   return (
-    <main className="grid flex-1 place-items-center py-18">
-      <section
-        aria-labelledby={labelledBy}
-        className="w-full max-w-180 text-center"
-      >
-        {children}
-      </section>
+    <main
+      aria-labelledby={labelledBy}
+      className={cx(
+        "relative mx-auto flex w-full max-w-md flex-1 flex-col gap-6 pt-10 pb-4",
+        className,
+      )}
+    >
+      {children}
     </main>
   );
 }

@@ -1,17 +1,20 @@
 import { paths } from "../shared/routing/paths";
-import { AppShell, CenteredMain } from "../shared/ui/layout";
+import { AppShell, NarrowMain } from "../shared/ui/layout";
 import { TextLink } from "../shared/ui/TextLink";
-import { DisplayTitle, Lead } from "../shared/ui/typography";
+import { Lead, PageTitle } from "../shared/ui/typography";
 
 /** Any unknown URL, including a malformed room code. */
 export function NotFoundPage() {
   return (
     <AppShell>
-      <CenteredMain labelledBy="not-found-title">
-        <DisplayTitle id="not-found-title">Page not found.</DisplayTitle>
-        <Lead>This address does not lead anywhere in NexPlay.</Lead>
+      <NarrowMain
+        className="items-center justify-center text-center"
+        labelledBy="not-found-title"
+      >
+        <PageTitle id="not-found-title">Page not found.</PageTitle>
+        <Lead>This address does not lead anywhere in nexplay.</Lead>
         <TextLink to={paths.console}>Back to home</TextLink>
-      </CenteredMain>
+      </NarrowMain>
     </AppShell>
   );
 }

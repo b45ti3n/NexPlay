@@ -1,92 +1,153 @@
+@import "@fontsource-variable/baloo-2";
+@import "@fontsource-variable/nunito";
 @import "tailwindcss";
 
 /*
- * NexPlay design tokens. Components only use these: the default Tailwind
- * palette is switched off, so every color comes from this list. The graphic
- * charter (step 3) changes the values here, not the components.
+ * NexPlay graphic charter: "Soft Clay". Components only use these tokens:
+ * the default Tailwind palette is switched off. Contrast (WCAG 2.2 AA):
+ * every text pair is at least 4.5:1, in light, dark and increased contrast
+ * (overrides at the end of this file); focus and selection use `ink`, since
+ * the mint is too light for a 3:1 outline on white.
  */
 @theme {
   --color-*: initial;
-  --font-sans:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Baloo 2 Variable", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Nunito Variable", ui-rounded, system-ui, sans-serif;
 
-  /* Surfaces, from back to front */
-  --color-canvas: #11191f;
-  --color-surface: #192329;
-  --color-surface-raised: #202c32;
-  --color-field: #172229;
+  /* Surfaces */
+  --color-page: #ffefe8;
+  --color-card: #ffffff;
+  --color-card-soft: #fff7f3;
+  --color-chip: #f4ecff;
+  --color-highlight: #ffe9a8;
 
-  /* Lines */
-  --color-line: #344147;
-  --color-line-strong: #3b494e;
-  --color-line-control: #53656a;
+  /* Text, from strongest to weakest (all 4.5:1+ on page and card) */
+  --color-ink: #3b2f4a;
+  --color-ink-muted: #5b4c6b;
+  --color-ink-subtle: #6a5b7a;
+  /* Decorative only: dashed empty slots, never text */
+  --color-line: #b3a3c4;
+  --color-line-soft: #e9e1f2;
 
-  /* Text */
-  --color-ink: #f3f6ff;
-  --color-ink-soft: #d7dfdc;
-  --color-ink-muted: #b6c1c1;
-  --color-ink-subtle: #8e9b9d;
+  /* Main action: mint clay button */
+  --color-primary: #7adbc0;
+  --color-primary-hover: #8fe3cc;
+  --color-primary-shade: #4fb89a;
+  --color-on-primary: #1f3b33;
 
-  /* Brand and interaction */
-  --color-accent: #82b8d5;
-  --color-accent-hover: #a4cfe4;
-  --color-on-accent: #12202a;
-  --color-eyebrow: #8db9ff;
-  --color-kicker: #94bac1;
-  --color-highlight: #e9c98e;
-  --color-highlight-line: #675b43;
-  --color-link: #c0d8ff;
-  --color-focus: #9ec7ff;
-  --color-white: #ffffff;
+  /* Player colors, by slot (0–3), and a fifth for the room code. They stay
+     the same in dark mode; what sits on them uses `on-player`. */
+  --color-player-0: #ff8c7a;
+  --color-player-1: #ffd36e;
+  --color-player-2: #7adbc0;
+  --color-player-3: #8ec5ff;
+  --color-player-4: #c9b3ff;
+  --color-on-player: #3b2f4a;
+  --color-avatar-neutral: #e6daff;
+
+  /* Background blobs */
+  --color-blob-lilac: #e6daff;
+  --color-blob-mint: #cff3e8;
+
+  /* The QR code's paper and quiet zone: always light, or phones can't scan
+     it. Same value as `card-soft` in light mode. */
+  --color-qr-paper: #fff7f3;
+
+  /* Behind a modal dialog, in light and dark alike */
+  --color-scrim: rgb(29 23 38 / 0.55);
 
   /* Feedback */
-  --color-success: #91c79e;
-  --color-warning: #e0b873;
-  --color-warning-ink: #e2d4b8;
-  --color-danger: #df887c;
-  --color-danger-ink: #f0c2ba;
+  --color-success: #1f7a5e;
+  --color-success-dot: #3fbf98;
+  --color-warning-bg: #fff1c9;
+  --color-warning-ink: #6b4e00;
+  --color-danger-bg: #ffe3de;
+  --color-danger-ink: #8a2a1d;
+  --color-white: #ffffff;
 
-  /* Player avatars: background and text, by avatar tone */
-  --color-avatar-0: #c78870;
-  --color-avatar-0-ink: #281c19;
-  --color-avatar-1: #8eb3a4;
-  --color-avatar-1-ink: #17241f;
-  --color-avatar-2: #b2a1c8;
-  --color-avatar-2-ink: #241d2c;
-  --color-avatar-3: #d9b08b;
-  --color-avatar-3-ink: #2b211b;
-  --color-avatar-4: #d19b8d;
-  --color-avatar-4-ink: #2b1d1a;
-  --color-avatar-5: #9faed0;
-  --color-avatar-5-ink: #1d2434;
+  /* Soft, warm shadows */
+  --shadow-soft: 0 12px 26px rgb(120 80 100 / 0.14);
+  --shadow-card: 0 22px 48px rgb(120 80 100 / 0.16);
+  --shadow-clay:
+    0 8px 0 var(--color-primary-shade), 0 22px 30px rgb(79 184 154 / 0.32);
+  --shadow-clay-pressed:
+    0 3px 0 var(--color-primary-shade), 0 10px 18px rgb(79 184 154 / 0.28);
+  --shadow-tile:
+    inset 0 -12px 0 rgb(0 0 0 / 0.09), inset 0 8px 0 rgb(255 255 255 / 0.45),
+    0 12px 20px rgb(120 80 100 / 0.18);
 
-  /* Fluid type for large headings and the room code */
-  --text-display: clamp(2.5rem, 7vw, 5rem);
-  --text-title: clamp(2rem, 5vw, 3.4rem);
-  --text-code: clamp(2.25rem, 4vw, 3.5rem);
+  /* Rounded everything */
+  --radius-card: 3rem;
+  --radius-tile: 2.25rem;
+
+  /* Fluid type for headings and the room code */
+  --text-hero: clamp(2.75rem, 6vw, 5rem);
+  --text-hero--line-height: 1.02;
+  --text-title: clamp(2.25rem, 5vw, 3rem);
+  --text-title--line-height: 1.05;
+  --text-tile: clamp(3rem, 7vw, 6.25rem);
+  --text-tile--line-height: 1;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light dark;
   }
 
   body {
     min-width: 320px;
     min-height: 100vh;
-    background-color: var(--color-canvas);
+    background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
+    font-weight: 600;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-focus);
+    outline: 3px solid var(--color-ink);
     outline-offset: 4px;
+  }
+}
+
+/* Dark rooms: the same clay, lit low. Pastel player colors stay as they are. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #1d1726;
+    --color-card: #2a2236;
+    --color-card-soft: #342a42;
+    --color-chip: #3a2f4b;
+    --color-highlight: #5c4a14;
+    --color-ink: #f7f0fa;
+    --color-ink-muted: #ddd0e8;
+    --color-ink-subtle: #bfb0cf;
+    --color-line: #7a6a8c;
+    --color-line-soft: #3d3350;
+    --color-primary-shade: #3c9a80;
+    --color-blob-lilac: #2d2342;
+    --color-blob-mint: #1d3b34;
+    --color-warning-bg: #4a3a10;
+    --color-warning-ink: #ffe3a3;
+    --color-danger-bg: #4f201b;
+    --color-danger-ink: #ffc9bf;
+    --shadow-soft: 0 12px 26px rgb(0 0 0 / 0.35);
+    --shadow-card: 0 22px 48px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* Increase Contrast: secondary text turns darker, lines stronger. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-ink-muted: var(--color-ink);
+    --color-ink-subtle: #4a3d59;
+    --color-line: #5b4c6b;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --color-ink-subtle: #e3d8ec;
+    --color-line: #bfb0cf;
   }
 }
