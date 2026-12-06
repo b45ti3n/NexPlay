@@ -1,13 +1,11 @@
-import { z } from "zod";
-
-export const PROTOCOL_VERSION = 1;
-
-export const Envelope = z.object({
-  v: z.literal(PROTOCOL_VERSION),
-  t: z.string().min(1).max(64),
-  ts: z.number(),
-  seq: z.number().int().nonnegative().optional(),
-  p: z.unknown(),
-});
-
-export type Envelope = z.infer<typeof Envelope>;
+export * from "./ack";
+export * from "./constants";
+export * from "./errors";
+export * from "./events/clientToServer";
+export * from "./events/handshake";
+export * from "./events/serverToClient";
+export * from "./events/socketMaps";
+export * from "./models/identifiers";
+export * from "./models/input";
+export * from "./models/layout";
+export * from "./models/room";

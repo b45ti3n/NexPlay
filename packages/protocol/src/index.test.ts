@@ -1,12 +1,18 @@
 import { expect, test } from "vitest";
-import { Envelope } from "./index";
+import { RoomStateSchema } from "./models/room.js";
 
-test("rejects a bad envelope", () => {
-  expect(Envelope.safeParse({ v: 2 }).success).toBe(false);
-});
+test("an empty room can exist before its first player becomes host", () => {
+  const state = RoomStateSchema.parse({
+    rev: 0,
+    code: "ABCDE",
+    phase: "lobby",
+    hostId: null,
+    selectedGameId: null,
+    game: null,
+    players: [],
+    results: null,
+    notice: null,
+  });
 
-test("accepts a valid envelope", () => {
-  expect(
-    Envelope.safeParse({ v: 1, t: "ping", ts: Date.now(), p: {} }).success,
-  ).toBe(true);
+  expect(state.hostId).toBeNull();
 });
