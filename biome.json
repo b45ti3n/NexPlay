@@ -1,4 +1,5 @@
 {
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "formatter": { "indentStyle": "space" }
+  "formatter": { "indentStyle": "space" },
+  "css": { "parser": { "tailwindDirectives": true } }
 }
