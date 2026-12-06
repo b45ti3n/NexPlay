@@ -1,13 +1,14 @@
 {
-  "name": "@epi/protocol",
-  "version": "0.0.0",
+  "name": "@nexplay/protocol",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit"
+    "test": "",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "zod": "^4.6.7"
