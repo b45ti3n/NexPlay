@@ -59,11 +59,11 @@ export function PlayerSlots({ room }: { room: RoomState }) {
   const open = Math.max(0, LIMITS.maxPlayers - players.length);
 
   return (
-    <section aria-labelledby="players-heading" className="relative">
+    <section aria-labelledby="players-heading">
       <h2 className="sr-only" id="players-heading">
         Players
       </h2>
-      <ul className="grid grid-cols-4 gap-6 px-1 max-lg:grid-cols-2 max-sm:grid-cols-1">
+      <ul className="grid grid-cols-4 gap-6 max-lg:grid-cols-2 max-sm:grid-cols-1">
         {players.map((player) => (
           <SeatedSlot key={player.id} player={player} />
         ))}

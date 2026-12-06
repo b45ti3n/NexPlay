@@ -13,7 +13,7 @@ export function AccessibilityPage() {
 
   return (
     <AppShell>
-      <main className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 py-10">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 pt-10">
         <TextLink
           className="self-start"
           onClick={(event) => {
@@ -27,7 +27,7 @@ export function AccessibilityPage() {
         </TextLink>
         <Card
           aria-labelledby="accessibility-title"
-          className="flex flex-col gap-5 px-10 py-9 max-sm:px-6"
+          className="flex flex-col gap-6 p-10 max-sm:p-6"
         >
           <PageTitle id="accessibility-title">
             Accessibility statement

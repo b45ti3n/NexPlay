@@ -9,6 +9,24 @@
       content="Play together on NexPlay: the screen shows the game, your phones become your controllers."
     />
     <title>NexPlay — Play together</title>
+    <script>
+      // Before the first paint, so a dark room never flashes light. Keep in
+      // step with src/shared/theme/theme.ts (storage key, attribute, colors).
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem("nexplay.theme");
+        } catch {}
+        const dark =
+          saved === "dark" ||
+          (saved !== "light" &&
+            matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", dark ? "#1d1726" : "#ffefe8");
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -17,16 +17,16 @@ export function RoomCodePanel({ code }: { code: RoomCode }) {
   const joinUrl = new URL(paths.pad(code), window.location.origin);
 
   return (
-    <div className="relative flex min-h-0 flex-1 gap-7 max-md:flex-col">
+    <div className="flex gap-8 max-md:flex-col">
       <Card
         aria-labelledby="room-code-heading"
-        className="flex flex-1 flex-col justify-between gap-6 px-10 py-8 max-sm:px-6"
+        className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center max-sm:p-6"
       >
         <h2 id="room-code-heading">
           <Label className="text-[1.625rem]">Room code</Label>
         </h2>
         <RoomCodeTiles code={code} />
-        <p className="text-[1.375rem] leading-snug font-extrabold text-ink-muted">
+        <p className="text-[1.375rem] leading-snug font-extrabold text-balance text-ink-muted">
           Open{" "}
           <span className="rounded-xl bg-highlight px-2.5 py-0.5 text-ink">
             {joinUrl.host}
@@ -37,7 +37,7 @@ export function RoomCodePanel({ code }: { code: RoomCode }) {
 
       <Card
         aria-label="QR code"
-        className="flex w-68 flex-col items-center justify-center gap-3.5 py-8 max-md:w-full"
+        className="flex w-72 flex-col items-center justify-center gap-6 p-10 max-md:w-full max-sm:p-6"
       >
         <a
           className="rounded-[1.75rem] bg-qr-paper p-4"

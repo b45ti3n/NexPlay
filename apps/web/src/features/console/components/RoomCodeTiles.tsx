@@ -12,7 +12,7 @@ const TILE_COLORS = [
 /** The room code as big colored tiles, read out as single characters. */
 export function RoomCodeTiles({ code }: { code: RoomCode }) {
   return (
-    <p className="flex flex-wrap gap-[clamp(10px,1.4vw,20px)]">
+    <p className="flex flex-wrap justify-center gap-[clamp(10px,1.4vw,20px)]">
       <span className="sr-only">{code.split("").join(" ")}</span>
       {code.split("").map((char, index) => (
         <span

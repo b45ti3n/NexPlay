@@ -55,7 +55,7 @@ export function LobbyView({
     >
       <main
         aria-label={`Room ${room.code}`}
-        className="relative flex flex-1 flex-col gap-6 pt-6"
+        className="flex flex-1 flex-col justify-center gap-8 pt-10"
       >
         {status === "reconnecting" && (
           <Notice role="status" tone="warning">
@@ -72,7 +72,7 @@ export function LobbyView({
         <RoomCodePanel code={room.code} />
         <PlayerSlots room={room} />
 
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-ink-subtle">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 text-ink-subtle">
           <p aria-live="polite" className="font-extrabold" role="status">
             {activity ??
               "Share the code or the QR code to invite your players."}

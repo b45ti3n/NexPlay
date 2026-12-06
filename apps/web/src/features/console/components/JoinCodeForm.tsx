@@ -21,14 +21,14 @@ export function JoinCodeForm() {
   };
 
   return (
-    <form className="flex flex-col gap-1.5" noValidate onSubmit={submit}>
+    <form className="flex flex-col gap-2" noValidate onSubmit={submit}>
       <label
-        className="pl-2.5 text-[0.9375rem] font-extrabold text-ink-muted"
+        className="pl-3 font-display text-lg font-semibold text-ink-muted"
         htmlFor="room-code"
       >
         Have a code?
       </label>
-      <div className="flex gap-2.5">
+      <div className="flex gap-3">
         <input
           aria-describedby={invalid ? "room-code-error" : undefined}
           aria-invalid={invalid || undefined}
@@ -50,10 +50,7 @@ export function JoinCodeForm() {
         </Button>
       </div>
       {invalid && (
-        <p
-          className="pl-2.5 text-[0.9375rem] font-extrabold text-danger-ink"
-          id="room-code-error"
-        >
+        <p className="pl-3 font-extrabold text-danger-ink" id="room-code-error">
           Enter the {ROOM_CODE_LENGTH}-character code shown on the big screen.
         </p>
       )}

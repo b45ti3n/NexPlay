@@ -37,7 +37,7 @@ type EndedViewProps = {
 export function EndedView({ state, onRestart }: EndedViewProps) {
   const left = state.reason === "left";
   return (
-    <div className="flex flex-1 flex-col gap-5">
+    <div className="flex flex-1 flex-col gap-6">
       <PageTitle id="pad-title">
         {left ? "See you soon." : "You're out of the room."}
       </PageTitle>

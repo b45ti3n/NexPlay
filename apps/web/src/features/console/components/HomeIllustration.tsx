@@ -14,11 +14,23 @@ export function HomeIllustration({ className }: { className?: string }) {
       aria-label="A TV screen with four phones as controllers"
       className={className}
       role="img"
-      viewBox="0 0 500 460"
+      // Fitted to the drawing, so it lines up with the page column. The shadow
+      // spills past it: the svg is overflow-visible and the filter region
+      // covers the spill, so the blur fades out instead of being cut.
+      overflow="visible"
+      viewBox="30 20 440 424"
     >
       <defs>
-        {/* The same warm shadow as the `shadow-card` token. */}
-        <filter height="150%" id="clay-shadow" width="140%" x="-20%" y="-20%">
+        {/* The same warm shadow as the `shadow-card` token, over the whole
+            drawing so no edge of the blur is clipped. */}
+        <filter
+          filterUnits="userSpaceOnUse"
+          height="570"
+          id="clay-shadow"
+          width="580"
+          x="-40"
+          y="-30"
+        >
           <feDropShadow
             dx="0"
             dy="18"

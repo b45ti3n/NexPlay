@@ -18,7 +18,7 @@ export function PadPage({ code }: { code: RoomCode }) {
       <NarrowMain labelledBy="pad-title">
         {state.kind === "form" && (
           <>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <PageTitle id="pad-title">Join a room</PageTitle>
               <Lead>Pick a name and an avatar for the big screen.</Lead>
             </div>

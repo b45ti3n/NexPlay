@@ -16,7 +16,7 @@ export function JoinedView({ state, onLeave }: JoinedViewProps) {
   const online = state.link === "online";
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-5 text-center">
+    <div className="flex flex-1 flex-col items-center gap-6 text-center">
       {me && (
         <Avatar
           avatarId={me.avatarId}

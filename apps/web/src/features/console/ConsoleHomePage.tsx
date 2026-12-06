@@ -32,17 +32,17 @@ export function ConsoleHomePage() {
     <AppShell actions={<FullscreenButton />}>
       <main
         aria-labelledby="home-title"
-        className="relative flex flex-1 items-center gap-9 py-10"
+        className="grid flex-1 items-center gap-14 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:gap-20"
       >
-        <div className="flex flex-1 flex-col gap-6.5">
+        <div className="flex flex-col gap-6">
           <HeroTitle id="home-title">
             Your phone is the <Highlight>controller.</Highlight>
           </HeroTitle>
-          <Lead className="max-w-130">
+          <Lead className="max-w-xl">
             Open a room on the big screen, join from your phone and play
             together. Nothing to install.
           </Lead>
-          <div className="mt-1.5 flex flex-wrap items-end gap-6.5">
+          <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-6">
             <Button
               disabled={creating}
               onClick={() => void createRoom()}
@@ -54,12 +54,12 @@ export function ConsoleHomePage() {
             <JoinCodeForm />
           </div>
           {state.kind === "idle" && state.error && (
-            <Notice className="max-w-130" role="alert" tone="error">
+            <Notice className="max-w-xl" role="alert" tone="error">
               {errorMessage(state.error)}
             </Notice>
           )}
         </div>
-        <HomeIllustration className="w-[min(500px,40vw)] shrink-0 overflow-visible max-lg:hidden" />
+        <HomeIllustration className="w-full overflow-visible max-lg:hidden" />
       </main>
     </AppShell>
   );

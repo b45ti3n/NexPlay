@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { paths } from "../routing/paths";
 import { cx } from "./cx";
 import { TextLink } from "./TextLink";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** The two soft circles in the corners of every screen. */
 function Blobs() {
@@ -36,23 +37,32 @@ type AppShellProps = {
   children: ReactNode;
 };
 
+/*
+ * Spacing, on every screen (Tailwind units, 1 = 4px):
+ * - page edge: 6 on phones, 10 on tablets, 14 on wide screens; content is a
+ *   centered column of at most 6xl (1152px), header and footer included;
+ * - between header, page content and footer: 10;
+ * - between sections of a page: 8; inside a group: 6; between controls: 3.
+ */
+
 /** Page background, header with the wordmark, and the accessibility link. */
 export function AppShell({ actions, children }: AppShellProps) {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden px-[clamp(24px,4.5vw,56px)] pt-9 pb-6">
+    <div className="relative flex min-h-screen flex-col overflow-hidden px-6 pt-8 pb-6 sm:px-10 lg:px-14">
       <Blobs />
-      <header className="relative flex flex-wrap items-center justify-between gap-4">
-        <Wordmark />
-        {actions && (
+      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <Wordmark />
           <div className="flex flex-wrap items-center justify-end gap-3">
             {actions}
+            <ThemeToggle />
           </div>
-        )}
-      </header>
-      {children}
-      <footer className="relative flex justify-center pt-6">
-        <TextLink to={paths.accessibility}>Accessibility statement</TextLink>
-      </footer>
+        </header>
+        {children}
+        <footer className="flex justify-center pt-10">
+          <TextLink to={paths.accessibility}>Accessibility statement</TextLink>
+        </footer>
+      </div>
     </div>
   );
 }
@@ -74,7 +84,7 @@ export function NarrowMain({
     <main
       aria-labelledby={labelledBy}
       className={cx(
-        "relative mx-auto flex w-full max-w-md flex-1 flex-col gap-6 pt-10 pb-4",
+        "mx-auto flex w-full max-w-md flex-1 flex-col gap-6 pt-10",
         className,
       )}
     >

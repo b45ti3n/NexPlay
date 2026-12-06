@@ -9,11 +9,11 @@ type AvatarPickerProps = {
 /** The 12 avatars as a radio group: arrow keys move, the chosen one is ringed. */
 export function AvatarPicker({ value, onChange }: AvatarPickerProps) {
   return (
-    <fieldset className="flex flex-col gap-2.5">
-      <legend className="mb-2.5 font-display text-lg font-semibold text-ink-subtle">
+    <fieldset className="flex flex-col">
+      <legend className="mb-3 font-display text-lg font-semibold text-ink-muted">
         Avatar
       </legend>
-      <div className="grid grid-cols-6 gap-2.5 max-[360px]:grid-cols-4">
+      <div className="grid grid-cols-6 gap-3 max-[360px]:grid-cols-4">
         {AVATAR_CHOICES.map(({ id, name }) => (
           <label
             className="cursor-pointer rounded-full p-1 has-checked:ring-4 has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"

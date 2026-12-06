@@ -81,8 +81,8 @@ export function JoinForm({
     .join(" ");
 
   return (
-    <form className="flex flex-col gap-5.5" noValidate onSubmit={submit}>
-      <div className="flex flex-col gap-2.5">
+    <form className="flex flex-col gap-8" noValidate onSubmit={submit}>
+      <div className="flex flex-col gap-3">
         <label className={LABEL} htmlFor="player-nickname">
           Name
         </label>
@@ -118,9 +118,9 @@ export function JoinForm({
 
       <AvatarPicker onChange={setAvatarId} value={avatarId} />
 
-      <fieldset className="flex flex-col gap-2.5">
-        <legend className={`${LABEL} mb-2.5`}>Accessibility</legend>
-        <div className="flex flex-wrap gap-2.5">
+      <fieldset className="flex flex-col">
+        <legend className={`${LABEL} mb-3`}>Accessibility</legend>
+        <div className="flex flex-wrap gap-3">
           {A11Y_OPTIONS.map(({ key, label }) => (
             <label
               className="flex cursor-pointer items-center gap-2.5 rounded-full bg-card px-4 py-2.5 font-extrabold shadow-soft has-checked:bg-blob-mint has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
@@ -152,7 +152,7 @@ export function JoinForm({
       )}
 
       <Button
-        className="mt-2 w-full"
+        className="w-full"
         disabled={submitting}
         size="lg"
         type="submit"

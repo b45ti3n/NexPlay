@@ -91,7 +91,7 @@
 
 @layer base {
   html {
-    color-scheme: light dark;
+    color-scheme: light;
   }
 
   body {
@@ -111,29 +111,32 @@
   }
 }
 
-/* Dark rooms: the same clay, lit low. Pastel player colors stay as they are. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-page: #1d1726;
-    --color-card: #2a2236;
-    --color-card-soft: #342a42;
-    --color-chip: #3a2f4b;
-    --color-highlight: #5c4a14;
-    --color-ink: #f7f0fa;
-    --color-ink-muted: #ddd0e8;
-    --color-ink-subtle: #bfb0cf;
-    --color-line: #7a6a8c;
-    --color-line-soft: #3d3350;
-    --color-primary-shade: #3c9a80;
-    --color-blob-lilac: #2d2342;
-    --color-blob-mint: #1d3b34;
-    --color-warning-bg: #4a3a10;
-    --color-warning-ink: #ffe3a3;
-    --color-danger-bg: #4f201b;
-    --color-danger-ink: #ffc9bf;
-    --shadow-soft: 0 12px 26px rgb(0 0 0 / 0.35);
-    --shadow-card: 0 22px 48px rgb(0 0 0 / 0.4);
-  }
+/*
+ * Dark rooms: the same clay, lit low. Pastel player colors stay as they are.
+ * `data-theme` is set on <html> before the first paint (index.html) from the
+ * saved choice or the system setting, and by the theme toggle.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #1d1726;
+  --color-card: #2a2236;
+  --color-card-soft: #342a42;
+  --color-chip: #3a2f4b;
+  --color-highlight: #5c4a14;
+  --color-ink: #f7f0fa;
+  --color-ink-muted: #ddd0e8;
+  --color-ink-subtle: #bfb0cf;
+  --color-line: #7a6a8c;
+  --color-line-soft: #3d3350;
+  --color-primary-shade: #3c9a80;
+  --color-blob-lilac: #2d2342;
+  --color-blob-mint: #1d3b34;
+  --color-warning-bg: #4a3a10;
+  --color-warning-ink: #ffe3a3;
+  --color-danger-bg: #4f201b;
+  --color-danger-ink: #ffc9bf;
+  --shadow-soft: 0 12px 26px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 22px 48px rgb(0 0 0 / 0.4);
 }
 
 /* Increase Contrast: secondary text turns darker, lines stronger. */
@@ -145,8 +148,9 @@
   }
 }
 
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root {
+@media (prefers-contrast: more) {
+  :root[data-theme="dark"] {
+    --color-ink-muted: var(--color-ink);
     --color-ink-subtle: #e3d8ec;
     --color-line: #bfb0cf;
   }
