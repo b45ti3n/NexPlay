@@ -8,4 +8,5 @@ export * from "./events/socketMaps";
 export * from "./models/identifiers";
 export * from "./models/input";
 export * from "./models/layout";
+export * from "./models/manifest";
 export * from "./models/room";
