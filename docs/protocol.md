@@ -224,21 +224,66 @@ type Layout = {
   components: Component[];              // 1 to 12 items
 };
 
-type Component =
-  | { type: 'button';   id: string; label: string; icon?: string }
-  | { type: 'dpad';     id: string; label: string; directions: 4 | 8 }
-  | { type: 'joystick'; id: string; label: string; deadzone?: number }      // 0 to 0.5
-  | { type: 'text';     id: string; label: string; maxLength: number; submitLabel: string; placeholder?: string }
-  | { type: 'choice';   id: string; label: string; options: { id: string; label: string }[];
-                         min: number; max: number; submitLabel: string };   // max = 1 is single choice
+// Shared by every component. zone, variant and size are optional in a game's
+// layout; after parsing they are always set (defaults: 'center', 'neutral', 'md').
+type ComponentBase = {
+  id: string;
+  label: string;
+  zone?: 'top' | 'left' | 'center' | 'right' | 'bottom';
+  variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'neutral';
+  size?: 'sm' | 'md' | 'lg';
+};
+
+type Component = ComponentBase & (
+  | { type: 'button';   icon?: ControllerIcon }
+  | { type: 'dpad';     directions: 4 | 8 }
+  | { type: 'joystick'; deadzone?: number }      // 0 to 0.5
+  | { type: 'text';     maxLength: number; submitLabel: string; placeholder?: string }
+  | { type: 'choice';   options: { id: string; label: string }[];
+                        min: number; max: number; submitLabel: string }   // max = 1 is single choice
+);
+
+// Icon set shipped with the platform (CONTROLLER_ICONS in packages/protocol).
+type ControllerIcon =
+  | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'arrow-right'
+  | 'jump' | 'fire' | 'shield' | 'action' | 'check' | 'close'
+  | 'pause' | 'play' | 'star' | 'heart' | 'bolt' | 'hand';
 ```
 
 Rules:
 
 - `id` is unique within a layout. `label` is **mandatory** on every component (accessible name for VoiceOver and TalkBack).
-- Layout size limits: at most 12 components, `text.maxLength` at most 60, `choice` at most 12 options, serialized layout at most 8 KB.
+- Layout size limits: at most 12 components, at most 16 layouts per manifest, `text.maxLength` at most 60, `choice` at most 12 options, serialized layout at most 8 KB.
 - `target: PlayerId[]` allows a **different layout per player** (e.g. a card hand for one player only). The server stores the active layout of each player: it is used to validate inputs and is resent on reconnection.
 - Switching the layout during a game (vote screen, then joystick) is just another `pad:layout`.
+
+### Customization
+
+Game creators place and style components, but the platform owns the final rendering so that accessibility stays guaranteed.
+
+- **Zones**: in landscape, `left`, `center` and `right` are side by side between `top` and `bottom` (e.g. joystick on the left, buttons on the right). In portrait the zones are stacked in the order `top`, `left`, `center`, `right`, `bottom`. A `landscape` layout shows a hint to rotate the phone but stays usable in portrait: the orientation is never locked (WCAG 1.3.4).
+- **Variants**: a fixed palette, never free colors. The platform picks the colors for the current theme with a contrast of at least 4.5:1, so a variant never carries information on its own: `label` (and `icon`) stay mandatory.
+- **Sizes**: `sm`, `md`, `lg` scale the touch target. `sm` is still at least 44 × 44 CSS px.
+- **Icons**: only names from the platform icon set. Games cannot send image URLs to the pads.
+
+### Layouts in the game manifest
+
+A game declares its layouts by name in `games/<id>/manifest.json` (`GameManifestSchema` in `packages/protocol`). They are validated when the catalog is built.
+
+```jsonc
+"controller": {
+  "layouts": {                     // 1 to 16 named layouts, names: lowercase, digits, '-'
+    "play": { "title": "Pilotage", "orientation": "landscape", "components": [ ... ] },
+    "vote": { "title": "Vote",     "orientation": "portrait",  "components": [ ... ] }
+  },
+  "defaultLayout": "play",         // must be a key of layouts
+  "privateMessages": false,
+  "haptics": true
+}
+```
+
+- When the game starts, the console sends `defaultLayout` to every player, so a pad never shows an empty screen while the game loads.
+- The game switches layout through the SDK with a name from the manifest or a full `Layout` built at runtime (e.g. a card hand per player). The console resolves the name to the full layout before sending `pad:layout`: the server only ever sees full layouts.
 
 ## 9. Inputs, private messages, haptics
 
