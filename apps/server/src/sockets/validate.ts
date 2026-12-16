@@ -4,6 +4,7 @@ import {
   C2S_SCHEMAS,
   type ClientToServerEventName,
   type ClientToServerEvents,
+  DEFAULT_ERROR_MESSAGES,
 } from "@nexplay/protocol";
 import { AppError, toAckError } from "../errors";
 import type { TypedSocket } from "./types";
@@ -29,6 +30,19 @@ export type RequestHandler<E extends RequestEventName> = (
   payload: RequestPayload<E>,
   ack: RequestAck<E>,
 ) => void;
+
+/** Client → server events without an ack (§5). */
+export type FireAndForgetEventName = {
+  [E in ClientToServerEventName]: Parameters<ClientToServerEvents[E]> extends [
+    unknown,
+  ]
+    ? E
+    : never;
+}[ClientToServerEventName];
+
+export type EventPayload<E extends FireAndForgetEventName> = Parameters<
+  ClientToServerEvents[E]
+>[0];
 
 type SchemaIssue = { path: readonly PropertyKey[]; message: string };
 type SchemaError = { issues: readonly SchemaIssue[] };
@@ -92,5 +106,40 @@ export function onRequest<E extends RequestEventName>(
     }
   };
   // The listener takes raw arguments on purpose: they are validated above.
+  socket.on(event, listener as never);
+}
+
+/**
+ * Registers a handler for an event without an ack. The payload is validated
+ * first (§1): an invalid one is dropped and answered with an asynchronous
+ * `error` (INVALID_MESSAGE), since there is no ack to carry it. An AppError
+ * thrown by the handler is reported the same way.
+ */
+export function onEvent<E extends FireAndForgetEventName>(
+  socket: TypedSocket,
+  event: E,
+  handler: (payload: EventPayload<E>) => void,
+) {
+  const listener = (payload: unknown) => {
+    const parsed = C2S_SCHEMAS[event].safeParse(payload);
+    if (!parsed.success) {
+      socket.emit("error", {
+        code: "INVALID_MESSAGE",
+        message: DEFAULT_ERROR_MESSAGES.INVALID_MESSAGE,
+        details: summarizeIssues(parsed.error),
+      });
+      return;
+    }
+    try {
+      handler(parsed.data as EventPayload<E>);
+    } catch (err) {
+      if (!(err instanceof AppError)) {
+        console.error(`Unexpected error while handling ${event}`, err);
+      }
+      const response = toAckError(err);
+      if (!response.ok) socket.emit("error", response.error);
+    }
+  };
+  // The listener takes a raw argument on purpose: it is validated above.
   socket.on(event, listener as never);
 }

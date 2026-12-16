@@ -4,6 +4,7 @@ import {
   RoomJoinPayloadSchema,
 } from "@nexplay/protocol";
 import { type ClientError, fail, ok, type Result } from "../errors";
+import { LatencyMonitor } from "../latency";
 import {
   type NexPlaySocket,
   openConnection,
@@ -14,6 +15,7 @@ import { createStore } from "../store";
 import { type PadHandlerContext, registerPadHandlers } from "./padHandlers";
 import {
   EMPTY_FORM,
+  type InputDraft,
   type PadEndReason,
   type PadState,
   type PlayerProfile,
@@ -46,8 +48,13 @@ function validateJoin(code: RoomCode, profile: PlayerProfile) {
  */
 export class PadSession {
   readonly store = createStore<PadState>(EMPTY_FORM);
+  private readonly latencyMonitor = new LatencyMonitor();
+  /** This phone's RTT to the server (§10). */
+  readonly latency = this.latencyMonitor.store;
   private socket: NexPlaySocket | null = null;
   private lastProfile: PlayerProfile | null = null;
+  /** Increases on every input sent by this session (§9). */
+  private seq = 0;
 
   constructor(
     readonly code: RoomCode,
@@ -111,6 +118,26 @@ export class PadSession {
     return left.ok ? ok(undefined) : fail(left.error);
   }
 
+  /**
+   * Sends a player action for the displayed layout (§9): adds the layout
+   * revision `lr`, the sequence number `seq` and the phone's clock `t`.
+   * Returns false when no input can be sent (not seated, offline, no layout).
+   */
+  sendInput(draft: InputDraft): boolean {
+    const socket = this.socket;
+    const current = this.store.get();
+    if (!socket?.connected || current.kind !== "joined" || !current.layout) {
+      return false;
+    }
+    socket.emit("input", {
+      ...draft,
+      lr: current.layoutRev,
+      seq: this.seq++,
+      t: Date.now(),
+    });
+    return true;
+  }
+
   /** Back to the form after the session ended. */
   restart(): void {
     this.teardown();
@@ -129,6 +156,7 @@ export class PadSession {
     const socket = this.deps.createSocket("pad");
     this.socket = socket;
     registerPadHandlers(socket, this.handlerContext);
+    this.latencyMonitor.attach(socket);
     return socket;
   }
 
@@ -177,6 +205,8 @@ export class PadSession {
       kind: "joined",
       playerId: data.playerId,
       room: data.state,
+      layout: data.layout,
+      layoutRev: data.layoutRev,
       link: "online",
       notice: null,
     });
@@ -200,6 +230,7 @@ export class PadSession {
   private teardown() {
     const socket = this.socket;
     this.socket = null;
+    this.latencyMonitor.stop();
     if (socket) {
       socket.removeAllListeners();
       socket.disconnect();

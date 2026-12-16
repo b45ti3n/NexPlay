@@ -109,10 +109,17 @@ export function registerRoomHandlers(
         token: player.token,
         slot: player.slot,
         state: room.toRoomState(),
-        layout: null,
-        layoutRev: 0,
+        layout: player.layout,
+        layoutRev: player.layoutRev,
       }),
     );
+    // §11.3: a reclaimed seat also gets its current layout as an event.
+    if (payload.token && player.layout) {
+      socket.emit("pad:layout", {
+        layout: player.layout,
+        layoutRev: player.layoutRev,
+      });
+    }
     replaceSocket(replacedSocketId);
   });
 
