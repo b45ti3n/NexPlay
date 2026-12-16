@@ -51,6 +51,7 @@ const manifest = {
   accessibility: { largeText: true, reduceFlashing: false, noVibration: true },
   entry: "index.html",
   icon: { path: "icon.png", alt: "Illustration Orbite" },
+  cover: { path: "cover.png", alt: "A rocket above the moon" },
 };
 
 describe("GameManifestSchema", () => {
@@ -97,6 +98,16 @@ describe("GameManifestSchema", () => {
     ["an entry leaving the game folder", { entry: "../index.html" }],
     ["players.max below players.min", { players: { min: 3, max: 2 } }],
     ["more than 4 players", { players: { min: 1, max: 5 } }],
+    [
+      "an icon leaving the game folder",
+      { icon: { path: "../x.png", alt: "X" } },
+    ],
+    ["an icon without alt text", { icon: { path: "icon.png", alt: "" } }],
+    ["a manifest without cover", { cover: undefined }],
+    [
+      "a cover leaving the game folder",
+      { cover: { path: "/c.png", alt: "C" } },
+    ],
   ])("rejects %s", (_, extra) => {
     expect(
       GameManifestSchema.safeParse({ ...manifest, ...extra }).success,

@@ -16,7 +16,11 @@ const MESSAGES: Partial<Record<ClientErrorCode, string>> = {
   NICKNAME_TAKEN:
     "This nickname is already taken in this room. Try another one.",
   UNKNOWN_TOKEN: "Your session in this room has expired.",
+  NOT_HOST: "Only the host can do this.",
   NOT_ALLOWED: "This action is not possible right now.",
+  GAME_NOT_FOUND: "This game is no longer in the catalog.",
+  NOT_ENOUGH_PLAYERS: "Not enough players for this game yet.",
+  TOO_MANY_PLAYERS: "Too many players for this game.",
   REPLACED: "This room was opened in another tab or on another device.",
   TIMEOUT: "The server is not responding.",
   CONNECTION_FAILED: "Unable to reach the server.",

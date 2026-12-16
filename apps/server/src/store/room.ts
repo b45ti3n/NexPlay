@@ -1,6 +1,7 @@
 import type {
   A11yPrefs,
   AvatarId,
+  GameManifest,
   InputPayload,
   Layout,
   Player,
@@ -41,6 +42,11 @@ export type PlayerSeat = {
 };
 
 export type RttSample = { value: number; at: number };
+
+/** How a room finds a game of the catalog (§7: `GAME_NOT_FOUND`). */
+export type GameLookup = {
+  get(id: string): Pick<GameManifest, "id" | "players"> | undefined;
+};
 
 export type RoomEvents = {
   onChange: (room: Room) => void;
@@ -274,6 +280,67 @@ export class Room {
       seat.lastSeq = Math.max(seat.lastSeq ?? input.seq, input.seq);
     }
     return verdict;
+  }
+
+  /** `selectGame` (§7): only in the lobby, with a game of the catalog. */
+  selectGame(gameId: string, games: GameLookup) {
+    if (this.phase !== "lobby") {
+      throw new AppError(
+        "NOT_ALLOWED",
+        "A game can only be chosen in the lobby.",
+      );
+    }
+    if (!games.get(gameId)) throw new AppError("GAME_NOT_FOUND");
+    if (this.selectedGameId === gameId) return;
+    this.selectedGameId = gameId;
+    this.changed();
+  }
+
+  /**
+   * `start` (§7): launches the selected game from the lobby, if the number of
+   * seats (disconnected players in their grace period included) fits the
+   * game's manifest.
+   */
+  start(games: GameLookup, now = Date.now()) {
+    if (this.phase !== "lobby") {
+      throw new AppError("NOT_ALLOWED", "A game is already running.");
+    }
+    if (this.selectedGameId === null) {
+      throw new AppError("NOT_ALLOWED", "Choose a game first.");
+    }
+    const game = games.get(this.selectedGameId);
+    if (!game) throw new AppError("GAME_NOT_FOUND");
+    const { min, max } = game.players;
+    const count = this.players.size;
+    if (count < min) {
+      throw new AppError(
+        "NOT_ENOUGH_PLAYERS",
+        `This game needs at least ${min} player${min === 1 ? "" : "s"}.`,
+      );
+    }
+    if (count > max) {
+      throw new AppError(
+        "TOO_MANY_PLAYERS",
+        `This game is for at most ${max} player${max === 1 ? "" : "s"}.`,
+      );
+    }
+    this.phase = "playing";
+    this.game = { id: game.id, startedAt: now };
+    this.changed();
+  }
+
+  /**
+   * `backToLobby` (§7): from a running, paused or ended game. The selected
+   * game is kept, so the same one can be started again.
+   */
+  backToLobby() {
+    if (this.phase === "lobby") {
+      throw new AppError("NOT_ALLOWED", "The room is already in the lobby.");
+    }
+    this.phase = "lobby";
+    this.game = null;
+    this.results = null;
+    this.changed();
   }
 
   /** Latency never changes `rev`: it is not part of `room:state`. */

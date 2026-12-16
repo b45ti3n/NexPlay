@@ -1,4 +1,5 @@
 import type {
+  HostCommand,
   InputEvent,
   PadLayoutAckData,
   PadLayoutSendPayload,
@@ -120,6 +121,20 @@ export class ConsoleSession {
     this.deps.storage.clear(code);
     this.reset();
     return ok(undefined);
+  }
+
+  /**
+   * Sends a host command (§7): the console acts as the room's operator. The
+   * new phase or selection arrives with the next `room:state`; nothing is
+   * changed here before the server agrees.
+   */
+  async hostCommand(command: HostCommand): Promise<Result<void>> {
+    const socket = this.socket;
+    if (!socket || this.store.get().kind !== "active") {
+      return fail({ code: "NOT_ALLOWED" });
+    }
+    const sent = await request(socket, "host:command", command);
+    return sent.ok ? ok(undefined) : sent;
   }
 
   /** Sets the controller of all or some players (§8). */

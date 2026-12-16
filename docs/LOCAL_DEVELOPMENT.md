@@ -19,12 +19,13 @@ pnpm install
 Both services read their settings from the `.env` file at the repository root.
 Copy `.env.example` to `.env` and fill it in:
 
-| Variable       | Used by  | Example                 | Meaning                                                        |
-| -------------- | -------- | ----------------------- | -------------------------------------------------------------- |
-| `SERVER_PORT`  | backend  | `3000`                  | port of the HTTP and Socket.IO server (default `3000`)         |
-| `FRONTEND_URL` | backend  | `http://localhost:5173` | origin allowed by CORS (the address the frontend is opened at) |
-| `VITE_PORT`    | frontend | `5173`                  | port of the Vite development server (default `5173`)           |
-| `VITE_API_URL` | frontend | `http://localhost:3000` | address the frontend connects its socket to                    |
+| Variable       | Used by  | Example                 | Meaning                                                                                  |
+| -------------- | -------- | ----------------------- | ---------------------------------------------------------------------------------------- |
+| `SERVER_PORT`  | backend  | `3000`                  | port of the HTTP and Socket.IO server (default `3000`)                                   |
+| `FRONTEND_URL` | backend  | `http://localhost:5173` | origin allowed by CORS (the address the frontend is opened at)                           |
+| `GAMES_DIR`    | backend  | `../../games`           | folder of the games, relative to `apps/server` (default `games/` at the repository root) |
+| `VITE_PORT`    | frontend | `5173`                  | port of the Vite development server (default `5173`)                                     |
+| `VITE_API_URL` | frontend | `http://localhost:3000` | address the frontend connects its socket to                                              |
 
 To play from a phone, `localhost` refers to the phone itself: use the
 computer's network address in `VITE_API_URL` and `FRONTEND_URL` (for example
@@ -39,7 +40,9 @@ pnpm dev
 
 Watch the terminal for both startup messages:
 
-- The backend logs `Server listening at http://…:3000` (the `SERVER_PORT` value).
+- The backend logs `Loaded 3 game(s) from …/games`, then
+  `Server listening at http://…:3000` (the `SERVER_PORT` value). An invalid
+  game stops it here, with a message naming the file and the problem.
 - Vite prints a local URL, usually `http://localhost:5173`, and a network URL.
 
 Keep this terminal open while playing. If Vite's default port is busy, use the
@@ -91,3 +94,22 @@ VITE_API_URL=http://localhost:3002 pnpm --filter @nexplay/web dev
 The lobby supports up to four players. If a room code is invalid, the room is
 full, or the server cannot be reached, the phone displays an error on the join
 screen.
+
+## 5. Choose and start a game
+
+1. In the console lobby, select **Choose a game**. The game library opens at
+   `/console/room/<room-code>/catalog`: an endless carousel of game cards,
+   with the selected game in the center and its details in a panel on the
+   right.
+2. Press ← and → (keyboard or TV remote), use the round arrow buttons, or
+   click a neighbouring card. The carousel loops: after the last game comes
+   the first. The game in the center becomes the room's selected game, so the
+   lobby shows it too and it survives a reload.
+3. A game whose player range does not fit the room shows why (for example
+   "Needs at least 2 players · 1 in the room"), and **Start game** stays
+   disabled.
+4. Press Enter, or select **Start game**. Games cannot run yet: the console
+   shows a "Now playing" placeholder. **Back to lobby** ends it.
+
+The `games/sample-*` folders are placeholders: their manifests are real, their
+pages are not playable.

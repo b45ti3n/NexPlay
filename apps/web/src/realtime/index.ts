@@ -25,6 +25,7 @@ export {
   type PlayersLatency,
 } from "./latency";
 export type { InputDraft, PadState, PlayerProfile } from "./pad/padState";
+export { createStore, type Store, useStore } from "./store";
 
 /** The screen's single console session (token kept per tab). */
 const consoleSession = new ConsoleSession({

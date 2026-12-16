@@ -5,6 +5,7 @@ export * from "./events/clientToServer";
 export * from "./events/handshake";
 export * from "./events/serverToClient";
 export * from "./events/socketMaps";
+export * from "./models/catalog";
 export * from "./models/identifiers";
 export * from "./models/input";
 export * from "./models/layout";

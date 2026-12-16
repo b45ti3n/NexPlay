@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { Link, type LinkProps } from "react-router";
 import { cx } from "./cx";
 
 type ButtonVariant = "primary" | "secondary" | "danger";
@@ -20,10 +21,15 @@ const SIZES: Record<ButtonSize, string> = {
   lg: "h-19 px-12 text-[1.75rem]",
 };
 
-type ButtonProps = ComponentProps<"button"> & {
+type ButtonStyle = {
   variant?: ButtonVariant;
   size?: ButtonSize;
 };
+
+type ButtonProps = ComponentProps<"button"> & ButtonStyle;
+
+const BASE =
+  "inline-flex cursor-pointer items-center justify-center rounded-full font-display font-bold transition motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Button({
   variant = "secondary",
@@ -34,13 +40,32 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
+      className={cx(BASE, VARIANTS[variant], SIZES[size], className)}
+      type={type}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A link that looks like a button: for an action that only opens another
+ * page ("Choose a game"), so it stays a real link (middle-click, back button).
+ */
+export function ButtonLink({
+  variant = "secondary",
+  size = "md",
+  className,
+  ...props
+}: LinkProps & ButtonStyle) {
+  return (
+    <Link
       className={cx(
-        "inline-flex cursor-pointer items-center justify-center rounded-full font-display font-bold transition motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60",
-        VARIANTS[variant],
+        BASE,
+        // A link is never disabled: the `enabled:` effects apply always.
+        VARIANTS[variant].replaceAll("enabled:", ""),
         SIZES[size],
         className,
       )}
-      type={type}
       {...props}
     />
   );

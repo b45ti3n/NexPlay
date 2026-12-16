@@ -1,0 +1,48 @@
+{
+  "id": "sample-doodle",
+  "name": "Sample Doodle",
+  "version": "0.1.0",
+  "description": "Sample game, not playable yet. One player draws on the big screen, the others type their guesses before time runs out.",
+  "type": "other",
+  "players": {
+    "min": 3,
+    "max": 4
+  },
+  "durationMinutes": 15,
+  "controller": {
+    "layouts": {
+      "guess": {
+        "title": "Guess the drawing",
+        "orientation": "portrait",
+        "components": [
+          {
+            "type": "text",
+            "id": "guess",
+            "label": "Your guess",
+            "maxLength": 30,
+            "submitLabel": "Guess",
+            "placeholder": "Type a word",
+            "zone": "center"
+          }
+        ]
+      }
+    },
+    "defaultLayout": "guess",
+    "privateMessages": true,
+    "haptics": false
+  },
+  "accessibility": {
+    "largeText": true,
+    "reduceFlashing": false,
+    "noVibration": true
+  },
+  "entry": "index.html",
+  "icon": {
+    "path": "icon.svg",
+    "alt": "A pencil drawing a squiggle"
+  },
+  "cover": {
+    "path": "cover.svg",
+    "alt": "A sheet of paper with a doodled house, sun and cat, and a pencil resting on it"
+  }
+}

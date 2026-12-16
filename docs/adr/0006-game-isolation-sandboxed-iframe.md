@@ -1,6 +1,6 @@
 # ADR-0006: Game isolation with a sandboxed iframe and the SDK
 
-- **Status:** Accepted
+- **Status:** Accepted; catalog loading superseded by [ADR-0009](0009-game-catalog-served-by-server.md)
 - **Date:** 2026-11-13
 - **Deciders:** project team
 

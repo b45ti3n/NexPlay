@@ -1,10 +1,12 @@
 import type { ClientRole } from "@nexplay/protocol";
+import { registerHostHandlers } from "../sockets/handlers/hostHandlers";
 import { registerInputHandlers } from "../sockets/handlers/inputhandlers";
 import { registerLatencyHandlers } from "../sockets/handlers/latencyHandlers";
 import { registerPadHandlers } from "../sockets/handlers/padHandlers";
 import { registerRoomHandlers } from "../sockets/handlers/roomHandlers";
 import { registerSystemHandlers } from "../sockets/handlers/systemHandlers";
 import type { SocketData } from "../sockets/types";
+import type { GameLookup } from "../store/room";
 import { RoomManager } from "../store/roomManager";
 
 type Listener = (...args: unknown[]) => void;
@@ -100,7 +102,7 @@ export class FakeSocketServer {
   readonly roomManager: RoomManager;
   private nextId = 0;
 
-  constructor() {
+  constructor(private readonly games: GameLookup = testGames) {
     this.roomManager = new RoomManager(this.asIo());
   }
 
@@ -112,6 +114,7 @@ export class FakeSocketServer {
     registerLatencyHandlers(socket as never, this.roomManager);
     registerPadHandlers(this.asIo(), socket as never, this.roomManager);
     registerInputHandlers(this.asIo(), socket as never, this.roomManager);
+    registerHostHandlers(socket as never, this.roomManager, this.games);
     return socket;
   }
 
@@ -135,6 +138,15 @@ export class FakeSocketServer {
     } as never;
   }
 }
+
+/** A tiny catalog: a solo game and a 2-to-3-player game. */
+export const testGames: GameLookup = {
+  get: (id) =>
+    ({
+      solo: { id: "solo", players: { min: 1, max: 4 } },
+      duo: { id: "duo", players: { min: 2, max: 3 } },
+    })[id],
+};
 
 export async function flushMicrotasks() {
   for (let i = 0; i < 5; i++) await Promise.resolve();

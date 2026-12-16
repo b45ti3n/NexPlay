@@ -1,40 +1,39 @@
-import { LIMITS, type RoomState, TIMEOUTS } from "@nexplay/protocol";
-import { useState } from "react";
+import { type RoomState, TIMEOUTS } from "@nexplay/protocol";
+import { type ReactNode, useState } from "react";
 import { paths } from "../../../shared/routing/paths";
 import { Button } from "../../../shared/ui/Button";
 import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
 import { FullscreenButton } from "../../../shared/ui/FullscreenButton";
 import { AppShell } from "../../../shared/ui/layout";
 import { Notice } from "../../../shared/ui/Notice";
-import { Pill } from "../../../shared/ui/Pill";
 import { TextLink } from "../../../shared/ui/TextLink";
 import { useRoomActivity } from "../roomActivity";
+import type { RoomLinkStatus } from "../roomContext";
 import { PlayerSlots } from "./PlayerSlots";
 import { RoomCodePanel } from "./RoomCodePanel";
-
-export type LobbyStatus = "online" | "reconnecting" | "ended";
+import { RoomStatusPill } from "./RoomStatusPill";
 
 type LobbyViewProps = {
   room: RoomState;
-  status: LobbyStatus;
+  status: RoomLinkStatus;
   /** Server notice or end-of-room explanation. */
   message: string | null;
   /** Absent once the room has ended. */
   onCloseRoom?: () => void;
+  /** The main action under the seats: choose and start a game. */
+  gameActions?: ReactNode;
 };
 
-function statusLabel(status: LobbyStatus, room: RoomState): string {
-  if (status === "reconnecting") return "Reconnecting…";
-  if (status === "ended") return "Room closed";
-  return `Room open · ${room.players.length} of ${LIMITS.maxPlayers}`;
-}
-
-/** The console's lobby: room code, QR code and the four seats, live. */
+/**
+ * The console's lobby: room code, QR code and the four seats, live, then the
+ * game actions.
+ */
 export function LobbyView({
   room,
   status,
   message,
   onCloseRoom,
+  gameActions,
 }: LobbyViewProps) {
   const activity = useRoomActivity(room);
   const idleMinutes = TIMEOUTS.idleTimeoutMs / 60_000;
@@ -45,7 +44,7 @@ export function LobbyView({
     <AppShell
       actions={
         <>
-          <Pill live={status === "online"}>{statusLabel(status, room)}</Pill>
+          <RoomStatusPill room={room} status={status} />
           {onCloseRoom && (
             <Button onClick={() => setConfirmingClose(true)}>Close room</Button>
           )}
@@ -71,6 +70,7 @@ export function LobbyView({
 
         <RoomCodePanel code={room.code} />
         <PlayerSlots room={room} />
+        {gameActions}
 
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 text-ink-subtle">
           <p aria-live="polite" className="font-extrabold" role="status">

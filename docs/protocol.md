@@ -69,12 +69,13 @@ io(SERVER_URL, {
    └───────── ended ◄──────────────────┘
         (results shown, replay or change game)
 
+ playing / paused ──host:backToLobby──► lobby   (quit the game)
  any state ──► closed (console gone too long, idle timeout, room:close)
 ```
 
 | Phase     | Meaning                                                        |
 | --------- | -------------------------------------------------------------- |
-| `lobby`   | players join, host selects a game                              |
+| `lobby`   | players join, the host (or the console) selects a game         |
 | `playing` | a game runs in the iframe                                      |
 | `paused`  | the game is paused (host command)                              |
 | `ended`   | the game ended, results are available; replay or back to lobby |
@@ -204,9 +205,14 @@ type HostCommand =
 
 Rules enforced by the server:
 
-- Accepted from the host's phone or from the console (the person in front of the screen acts as operator). Any other sender gets `NOT_HOST`.
-- `start` checks the player count against the game's manifest (`NOT_ENOUGH_PLAYERS`, `TOO_MANY_PLAYERS`) and that the game exists in the catalog (`GAME_NOT_FOUND`).
+- Accepted from the host's phone or from the console (the person in front of the screen acts as operator). Any other sender gets `NOT_HOST`; a connection in no room gets `NOT_ALLOWED`.
+- `selectGame`: only in `lobby` (otherwise `NOT_ALLOWED`); the game must be in the catalog (`GAME_NOT_FOUND`). Sets `selectedGameId`. Selecting the game already selected changes nothing.
+- `start`: only in `lobby`, with a selected game (otherwise `NOT_ALLOWED`). Checks that the game is still in the catalog (`GAME_NOT_FOUND`) and the number of seats (disconnected players in their grace period included) against the manifest's `players.min` / `players.max` (`NOT_ENOUGH_PLAYERS`, `TOO_MANY_PLAYERS`). Sets `phase: 'playing'` and `game: { id, startedAt }`.
+- `backToLobby`: from `playing`, `paused` or `ended` (otherwise `NOT_ALLOWED`). From `playing` or `paused` it quits the running game. Sets `phase: 'lobby'`, `game: null`, `results: null`, and keeps `selectedGameId` so the same game can be started again.
 - `kick` sends `kicked` to the target, frees its seat and disconnects it. The host cannot kick themselves.
+- Every accepted command changes the room and is followed by `room:state`. The ack carries no data: clients wait for `room:state`.
+- _Not implemented yet: `kick`, `pause`, `resume` and `replay` answer `NOT_ALLOWED`._
+- There is no "everyone has joined" state: the selected game's player range decides when `start` is allowed. A client can show the same check before sending `start`, but the server decides.
 
 ## 8. Controller layouts
 
@@ -271,7 +277,7 @@ Game creators place and style components, but the platform owns the final render
 
 ### Layouts in the game manifest
 
-A game declares its layouts by name in `games/<id>/manifest.json` (`GameManifestSchema` in `packages/protocol`). They are validated when the catalog is built.
+A game declares its layouts by name in `games/<id>/manifest.json` (`GameManifestSchema` in `packages/protocol`). They are validated when the server loads the catalog (section 15).
 
 ```jsonc
 "controller": {
@@ -477,19 +483,24 @@ Envelope (both directions):
 
 The game never sees tokens, sockets or the server URL. The SDK exposes only `players`, `onInput`, `setLayout`, `sendPrivate`, `vibrate`, `end`, pause/resume hooks and accessibility info.
 
-## 15. Game manifest (`games/<id>/manifest.json`)
+## 15. Game manifest and catalog
+
+### Manifest (`games/<id>/manifest.json`)
+
+`GameManifestSchema` in `packages/protocol` is the reference; this is its shape.
 
 ```ts
 type Manifest = {
-  id: string; // slug, unique
-  name: string;
-  version: string; // semver
-  description: string;
+  id: string; // slug: lowercase, digits, '-'; must match the folder name
+  name: string; // 1 to 64 chars
+  version: string;
+  description: string; // 1 to 500 chars
   type: "action" | "party" | "other";
-  players: { min: number; max: number }; // max at most 4 (8 as a stretch goal)
+  players: { min: number; max: number }; // min ≥ 1, max ≤ 4 (8 as a stretch goal), max ≥ min
   durationMinutes: number;
   controller: {
-    components: ("button" | "dpad" | "joystick" | "text" | "choice")[];
+    layouts: Record<string, Layout>; // 1 to 16 named layouts (section 8)
+    defaultLayout: string; // a key of layouts, sent to every player at start
     privateMessages: boolean;
     haptics: boolean;
   };
@@ -498,12 +509,45 @@ type Manifest = {
     reduceFlashing: boolean;
     noVibration: boolean;
   };
-  entry: string; // e.g. "index.html"
-  icon: { path: string; alt: string }; // alt text required
+  entry: string; // relative path in the game folder, e.g. "index.html"
+  icon: { path: string; alt: string }; // small square image; relative path; alt text required
+  cover: { path: string; alt: string }; // 3:4 card art for the game library; relative path; alt text required
 };
 ```
 
-Validated at build time (catalog generation) and loaded by the server for `start` checks. Components not declared in `controller.components` are rejected by `setLayout`.
+`entry`, `icon.path` and `cover.path` are relative to the game folder: no leading `/`, no `\`, no `.` or `..` segment.
+
+### Catalog (HTTP)
+
+The server loads every `games/<id>/manifest.json` at startup ([ADR-0009](adr/0009-game-catalog-served-by-server.md)). A manifest that fails the schema, an `id` that differs from its folder, or a missing `entry`, icon or cover file stops the server. The same catalog checks `host:command` (section 7).
+
+| Route                    | Response                                                 |
+| ------------------------ | -------------------------------------------------------- |
+| `GET /catalog`           | `CatalogResponse`, the public part of every manifest     |
+| `GET /games/<id>/<file>` | a file of the game folder (icon now, iframe entry later) |
+
+```ts
+// GET /catalog  (CatalogResponseSchema in packages/protocol)
+type CatalogResponse = { games: CatalogGame[] }; // sorted by name
+
+type CatalogGame = {
+  id: string;
+  name: string;
+  description: string;
+  type: "action" | "party" | "other";
+  players: { min: number; max: number };
+  durationMinutes: number;
+  accessibility: {
+    largeText: boolean;
+    reduceFlashing: boolean;
+    noVibration: boolean;
+  };
+  icon: { url: string; alt: string }; // absolute URL on the server
+  cover: { url: string; alt: string }; // absolute URL on the server
+};
+```
+
+Controller layouts and file paths are not part of `CatalogGame`. The console checks the response with `CatalogResponseSchema`, like every socket payload. Cross-origin requests are allowed from `FRONTEND_URL`, the same rule as Socket.IO.
 
 ## 16. Sequence diagrams
 

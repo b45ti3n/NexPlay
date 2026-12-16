@@ -12,7 +12,7 @@ export const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
   NOT_ALLOWED: "Action is not allowed.",
   GAME_NOT_FOUND: "Game not found.",
   NOT_ENOUGH_PLAYERS: "Not enough players to start.",
-  TOO_MANY_PLAYERS: "Maximum player limit reached.",
+  TOO_MANY_PLAYERS: "Too many players for this game.",
   RATE_LIMITED: "Rate limit exceeded.",
   REPLACED: "Session replaced by another connection.",
 };

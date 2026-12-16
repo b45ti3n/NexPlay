@@ -66,9 +66,17 @@ export const GameManifestSchema = z
     controller: GameControllerSchema,
     accessibility: GameAccessibilitySchema,
     entry: RelativePathSchema,
+    /** Small square image: lobby, play screen. */
     icon: z.object({
-      path: z.string(),
-      alt: z.string(),
+      path: RelativePathSchema,
+      /** Text alternative of the icon, required (WCAG 1.1.1). */
+      alt: z.string().min(1).max(120),
+    }),
+    /** Portrait card art (3:4) for the game library. */
+    cover: z.object({
+      path: RelativePathSchema,
+      /** Text alternative of the cover, required (WCAG 1.1.1). */
+      alt: z.string().min(1).max(200),
     }),
   })
   .refine((manifest) => manifest.players.max >= manifest.players.min, {

@@ -1,4 +1,7 @@
+import fastifyCors from "@fastify/cors";
 import Fastify from "fastify";
+import { registerCatalogRoutes } from "./catalog/catalogRoutes";
+import { loadGameCatalog, resolveGamesDir } from "./catalog/gameCatalog";
 import { initSocketServer, registerSocketEvents } from "./sockets/index";
 import { RoomManager } from "./store/roomManager";
 
@@ -10,13 +13,22 @@ const io = initSocketServer(app);
 
 const roomManager = new RoomManager(io);
 
+// An invalid game stops the server here, before anyone can join (ADR-0009).
+const gamesDir = resolveGamesDir();
+const catalog = await loadGameCatalog(gamesDir);
+app.log.info(`Loaded ${catalog.list().length} game(s) from ${gamesDir}`);
+
+// Same origin rule as Socket.IO, for `GET /catalog` from the console.
+await app.register(fastifyCors, { origin: process.env.FRONTEND_URL });
+await registerCatalogRoutes(app, catalog, gamesDir);
+
 app.get("/health", async () => {
   return { status: "ok", uptime: process.uptime() };
 });
 
 app.ready((err) => {
   if (err) throw err;
-  registerSocketEvents(app, io, roomManager);
+  registerSocketEvents(app, io, roomManager, catalog);
 });
 
 app.addHook("preClose", (done) => {

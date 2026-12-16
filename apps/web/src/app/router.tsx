@@ -1,7 +1,9 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AccessibilityPage } from "../features/accessibility/AccessibilityPage";
 import { ConsoleHomePage } from "../features/console/ConsoleHomePage";
+import { ConsoleLobbyRoute } from "../features/console/ConsoleLobbyRoute";
 import { ConsoleRoomPage } from "../features/console/ConsoleRoomPage";
+import { CatalogPage } from "../features/console/catalog/CatalogPage";
 import { PadPage } from "../features/pad/PadPage";
 import { paths } from "../shared/routing/paths";
 import { NotFoundPage } from "./NotFoundPage";
@@ -16,6 +18,11 @@ export const router = createBrowserRouter([
     element: (
       <RoomCodeRoute render={(code) => <ConsoleRoomPage code={code} />} />
     ),
+    // ConsoleRoomPage opens the room and hands it to these screens.
+    children: [
+      { index: true, element: <ConsoleLobbyRoute /> },
+      { path: "catalog", element: <CatalogPage /> },
+    ],
   },
   {
     path: "/pad/:code",

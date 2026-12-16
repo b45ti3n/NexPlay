@@ -1,0 +1,55 @@
+{
+  "id": "sample-racer",
+  "name": "Sample Racer",
+  "version": "0.1.0",
+  "description": "Sample game, not playable yet. Steer with the joystick, boost on the straights and cross the line first.",
+  "type": "action",
+  "players": {
+    "min": 1,
+    "max": 4
+  },
+  "durationMinutes": 5,
+  "controller": {
+    "layouts": {
+      "drive": {
+        "title": "Drive",
+        "orientation": "landscape",
+        "components": [
+          {
+            "type": "joystick",
+            "id": "steer",
+            "label": "Steer",
+            "zone": "left",
+            "size": "lg"
+          },
+          {
+            "type": "button",
+            "id": "boost",
+            "label": "Boost",
+            "icon": "bolt",
+            "zone": "right",
+            "variant": "primary",
+            "size": "lg"
+          }
+        ]
+      }
+    },
+    "defaultLayout": "drive",
+    "privateMessages": false,
+    "haptics": true
+  },
+  "accessibility": {
+    "largeText": false,
+    "reduceFlashing": true,
+    "noVibration": true
+  },
+  "entry": "index.html",
+  "icon": {
+    "path": "icon.svg",
+    "alt": "A checkered flag"
+  },
+  "cover": {
+    "path": "cover.svg",
+    "alt": "A winding road through green hills to a checkered finish line under the sun"
+  }
+}

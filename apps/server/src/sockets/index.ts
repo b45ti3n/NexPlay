@@ -1,7 +1,9 @@
 import { LIMITS } from "@nexplay/protocol";
 import type { FastifyInstance } from "fastify";
 import { Server } from "socket.io";
+import type { GameLookup } from "../store/room.js";
 import type { RoomManager } from "../store/roomManager.js";
+import { registerHostHandlers } from "./handlers/hostHandlers.js";
 import { registerInputHandlers } from "./handlers/inputhandlers.js";
 import { registerLatencyHandlers } from "./handlers/latencyHandlers.js";
 import { registerPadHandlers } from "./handlers/padHandlers.js";
@@ -26,6 +28,7 @@ export function registerSocketEvents(
   fastify: FastifyInstance,
   io: TypedServer,
   roomManager: RoomManager,
+  games: GameLookup,
 ) {
   io.on("connection", (socket) => {
     fastify.log.info(`Client connected: ${socket.id}`);
@@ -34,5 +37,6 @@ export function registerSocketEvents(
     registerLatencyHandlers(socket, roomManager);
     registerPadHandlers(io, socket, roomManager);
     registerInputHandlers(io, socket, roomManager);
+    registerHostHandlers(socket, roomManager, games);
   });
 }

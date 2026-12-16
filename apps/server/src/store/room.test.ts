@@ -1,7 +1,7 @@
 import { type Layout, TIMEOUTS } from "@nexplay/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../errors";
-import { a11y } from "../testing/fakeSocketServer";
+import { a11y, testGames } from "../testing/fakeSocketServer";
 import { type PlayerSeat, Room } from "./room";
 
 function makeRoom() {
@@ -384,5 +384,123 @@ describe("Room latency", () => {
     room.removeAll();
     vi.advanceTimersByTime(TIMEOUTS.rttPingIntervalMs * 2);
     expect(events.onLatencyReport).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Room game flow (§7)", () => {
+  function roomWith(players: number) {
+    const ctx = makeRoom();
+    for (let i = 0; i < players; i++) {
+      ctx.room.addPlayer(`P${i}`, "avatar-01", a11y, `s${i}`);
+    }
+    ctx.events.onChange.mockClear();
+    return ctx;
+  }
+
+  function codeOf(action: () => void) {
+    try {
+      action();
+    } catch (err) {
+      if (err instanceof AppError) return err.code;
+      throw err;
+    }
+    return null;
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it("selects a game of the catalog and bumps rev once", () => {
+    const { room, events } = roomWith(1);
+    const rev = room.rev;
+
+    room.selectGame("solo", testGames);
+    room.selectGame("solo", testGames);
+
+    expect(room.selectedGameId).toBe("solo");
+    expect(room.rev).toBe(rev + 1);
+    expect(events.onChange).toHaveBeenCalledTimes(1);
+    room.removeAll();
+  });
+
+  it("refuses an unknown game", () => {
+    const { room } = roomWith(1);
+    expect(codeOf(() => room.selectGame("nope", testGames))).toBe(
+      "GAME_NOT_FOUND",
+    );
+    expect(room.selectedGameId).toBeNull();
+    room.removeAll();
+  });
+
+  it("starts the selected game and records when", () => {
+    const { room } = roomWith(2);
+    room.selectGame("duo", testGames);
+
+    room.start(testGames, 1234);
+
+    expect(room.toRoomState()).toMatchObject({
+      phase: "playing",
+      selectedGameId: "duo",
+      game: { id: "duo", startedAt: 1234 },
+    });
+    room.removeAll();
+  });
+
+  it("refuses to start without a selected game", () => {
+    const { room } = roomWith(2);
+    expect(codeOf(() => room.start(testGames))).toBe("NOT_ALLOWED");
+    expect(room.phase).toBe("lobby");
+    room.removeAll();
+  });
+
+  it("checks the seat count against the manifest", () => {
+    const few = roomWith(1);
+    few.room.selectGame("duo", testGames);
+    expect(codeOf(() => few.room.start(testGames))).toBe("NOT_ENOUGH_PLAYERS");
+    few.room.removeAll();
+
+    const many = roomWith(4);
+    many.room.selectGame("duo", testGames);
+    expect(codeOf(() => many.room.start(testGames))).toBe("TOO_MANY_PLAYERS");
+    expect(many.room.phase).toBe("lobby");
+    many.room.removeAll();
+  });
+
+  it("counts a player in their grace period as seated", () => {
+    vi.useFakeTimers();
+    const { room } = roomWith(2);
+    const [first] = room.players.values();
+    if (!first) throw new Error("no player");
+    room.handlePlayerDisconnect(first.id, first.socketId ?? "");
+    room.selectGame("duo", testGames);
+
+    expect(codeOf(() => room.start(testGames))).toBeNull();
+    room.removeAll();
+  });
+
+  it("refuses to select or start while a game runs", () => {
+    const { room } = roomWith(1);
+    room.selectGame("solo", testGames);
+    room.start(testGames);
+
+    expect(codeOf(() => room.selectGame("duo", testGames))).toBe("NOT_ALLOWED");
+    expect(codeOf(() => room.start(testGames))).toBe("NOT_ALLOWED");
+    room.removeAll();
+  });
+
+  it("goes back to the lobby and keeps the selected game", () => {
+    const { room } = roomWith(1);
+    room.selectGame("solo", testGames);
+    room.start(testGames);
+
+    room.backToLobby();
+
+    expect(room.toRoomState()).toMatchObject({
+      phase: "lobby",
+      selectedGameId: "solo",
+      game: null,
+      results: null,
+    });
+    expect(codeOf(() => room.backToLobby())).toBe("NOT_ALLOWED");
+    room.removeAll();
   });
 });

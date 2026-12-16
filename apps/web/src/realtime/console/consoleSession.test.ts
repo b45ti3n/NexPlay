@@ -255,6 +255,40 @@ describe("latency (§10)", () => {
   });
 });
 
+describe("host commands", () => {
+  it("sends host:command and leaves the room as the server last sent it", async () => {
+    const { session, socket } = await createdRoom();
+    socket.respond("host:command", () => ack({}));
+    const before = session.store.get();
+
+    expect(
+      await session.hostCommand({ cmd: "selectGame", gameId: "quiz" }),
+    ).toEqual({ ok: true, data: undefined });
+    expect(socket.requests("host:command")).toEqual([
+      { cmd: "selectGame", gameId: "quiz" },
+    ]);
+    expect(session.store.get()).toBe(before);
+  });
+
+  it("returns the server's refusal", async () => {
+    const { session, socket } = await createdRoom();
+    socket.respond("host:command", () => nack("NOT_ENOUGH_PLAYERS"));
+
+    expect(await session.hostCommand({ cmd: "start" })).toMatchObject({
+      ok: false,
+      error: { code: "NOT_ENOUGH_PLAYERS" },
+    });
+  });
+
+  it("fails without a room", async () => {
+    const { session } = setup();
+    expect(await session.hostCommand({ cmd: "start" })).toMatchObject({
+      ok: false,
+      error: { code: "NOT_ALLOWED" },
+    });
+  });
+});
+
 describe("layouts and inputs", () => {
   it("sendLayout sends pad:layout and returns who got it", async () => {
     const { session, socket } = await createdRoom();

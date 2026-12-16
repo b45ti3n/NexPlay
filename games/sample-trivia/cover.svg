@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><title>Two speech bubbles, one with a question mark and one with an exclamation mark, among confetti</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3ea"/><stop offset="1" stop-color="#f6b8c8"/></linearGradient>
+  </defs>
+  <rect width="300" height="400" fill="url(#bg)"/>
+  <g fill="#ff8c7a"><rect x="38" y="42" width="14" height="8" rx="3" transform="rotate(-20 45 46)"/><circle cx="252" cy="330" r="7"/></g>
+  <g fill="#8ec5ff"><rect x="236" y="58" width="16" height="8" rx="3" transform="rotate(25 244 62)"/><circle cx="48" cy="350" r="6"/></g>
+  <g fill="#ffd36e"><circle cx="268" cy="196" r="6"/><rect x="26" y="214" width="14" height="8" rx="3" transform="rotate(40 33 218)"/></g>
+  <g fill="#7adbc0"><circle cx="80" cy="96" r="5"/><rect x="200" y="368" width="16" height="8" rx="3" transform="rotate(-30 208 372)"/></g>
+  <path d="M60 92h164a26 26 0 0 1 26 26v104a26 26 0 0 1-26 26h-96l-40 34v-34H60a26 26 0 0 1-26-26V118a26 26 0 0 1 26-26z" fill="#fff"/>
+  <path d="M120 150c0-18 13-29 30-29s30 11 30 27c0 20-26 21-26 40" fill="none" stroke="#3b2f4a" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="154" cy="215" r="8" fill="#3b2f4a"/>
+  <path d="M176 262h74a20 20 0 0 1 20 20v46a20 20 0 0 1-20 20h-14v26l-28-26h-32a20 20 0 0 1-20-20v-46a20 20 0 0 1 20-20z" fill="#ffd36e"/>
+  <path d="M213 280v32" stroke="#3b2f4a" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="213" cy="330" r="6" fill="#3b2f4a"/>
+  <path d="M66 300l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#fff7f3"/>
+</svg>
