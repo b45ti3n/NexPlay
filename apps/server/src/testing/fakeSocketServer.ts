@@ -1,4 +1,7 @@
 import type { ClientRole } from "@nexplay/protocol";
+import { registerInputHandlers } from "../sockets/handlers/inputhandlers";
+import { registerLatencyHandlers } from "../sockets/handlers/latencyHandlers";
+import { registerPadHandlers } from "../sockets/handlers/padHandlers";
 import { registerRoomHandlers } from "../sockets/handlers/roomHandlers";
 import { registerSystemHandlers } from "../sockets/handlers/systemHandlers";
 import type { SocketData } from "../sockets/types";
@@ -26,6 +29,8 @@ export class FakeSocket {
     private readonly server: FakeSocketServer,
   ) {
     this.data = { role };
+    // Like Socket.IO, every socket is in a room named after its id.
+    this.rooms.add(id);
   }
 
   // --- server-side Socket API used by the handlers ---
@@ -104,6 +109,9 @@ export class FakeSocketServer {
     this.sockets.set(socket.id, socket);
     registerSystemHandlers(socket as never, this.roomManager);
     registerRoomHandlers(this.asIo(), socket as never, this.roomManager);
+    registerLatencyHandlers(socket as never, this.roomManager);
+    registerPadHandlers(this.asIo(), socket as never, this.roomManager);
+    registerInputHandlers(this.asIo(), socket as never, this.roomManager);
     return socket;
   }
 
@@ -149,3 +157,90 @@ export const joinPayload = (
   a11y,
   ...(token ? { token } : {}),
 });
+
+/** A layout with one of each component, already parsed (defaults set). */
+export const testLayout = {
+  title: "Test controller",
+  orientation: "any",
+  components: [
+    {
+      type: "button",
+      id: "a",
+      label: "A",
+      zone: "right",
+      variant: "primary",
+      size: "md",
+    },
+    {
+      type: "dpad",
+      id: "pad4",
+      label: "Move",
+      directions: 4,
+      zone: "left",
+      variant: "neutral",
+      size: "md",
+    },
+    {
+      type: "joystick",
+      id: "stick",
+      label: "Stick",
+      zone: "left",
+      variant: "neutral",
+      size: "md",
+    },
+    {
+      type: "text",
+      id: "answer",
+      label: "Answer",
+      maxLength: 5,
+      submitLabel: "Send",
+      zone: "center",
+      variant: "neutral",
+      size: "md",
+    },
+    {
+      type: "choice",
+      id: "vote",
+      label: "Vote",
+      options: [
+        { id: "x", label: "X" },
+        { id: "y", label: "Y" },
+        { id: "z", label: "Z" },
+      ],
+      min: 1,
+      max: 2,
+      submitLabel: "Vote",
+      zone: "center",
+      variant: "neutral",
+      size: "md",
+    },
+  ],
+} as const;
+
+type AckLike = { ok: boolean; data: Record<string, unknown> };
+
+/** A server with a room and its console, ready for pads to join. */
+export async function roomWithConsole() {
+  const server = new FakeSocketServer();
+  const consoleSocket = server.connect("console");
+  const created = (await consoleSocket.request("room:create", {})) as AckLike;
+  const code = created.data.code as string;
+  const room = server.roomManager.get(code);
+  if (!room) throw new Error("room not created");
+  const consoleToken = created.data.consoleToken as string;
+
+  const joinPad = async (nickname = "Alex", token?: string) => {
+    const pad = server.connect("pad");
+    const response = (await pad.request(
+      "room:join",
+      joinPayload(code, nickname, token),
+    )) as AckLike;
+    return {
+      pad,
+      response,
+      playerId: response.data.playerId as string,
+      token: response.data.token as string,
+    };
+  };
+  return { server, consoleSocket, room, code, consoleToken, joinPad };
+}

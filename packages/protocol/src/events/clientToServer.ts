@@ -91,6 +91,8 @@ export type GameEndPayload = z.infer<typeof GameEndPayloadSchema>;
 
 export const RttPingPayloadSchema = z.object({
   t: z.number().nonnegative(),
+  /** The client's last measured RTT, so the server can track it (§10). */
+  rtt: z.number().nonnegative().max(LIMITS.maxRttMs).optional(),
 });
 export type RttPingPayload = z.infer<typeof RttPingPayloadSchema>;
 

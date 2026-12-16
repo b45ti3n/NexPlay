@@ -14,9 +14,17 @@ import { padStorage } from "./pad/padStorage";
 import { createSocket } from "./socket";
 import { useStore } from "./store";
 
+export type { ConsoleSession } from "./console/consoleSession";
 export type { ConsoleState } from "./console/consoleState";
 export type { ClientError, ClientErrorCode } from "./errors";
-export type { PadState, PlayerProfile } from "./pad/padState";
+export {
+  estimateInputLatency,
+  type LatencyStatus,
+  type LinkLatency,
+  type PlayerLatency,
+  type PlayersLatency,
+} from "./latency";
+export type { InputDraft, PadState, PlayerProfile } from "./pad/padState";
 
 /** The screen's single console session (token kept per tab). */
 const consoleSession = new ConsoleSession({
@@ -26,6 +34,14 @@ const consoleSession = new ConsoleSession({
 
 export function useConsoleSession() {
   return { session: consoleSession, state: useStore(consoleSession.store) };
+}
+
+/** The console's own RTT and each player's, for the developer overlay. */
+export function useConsoleLatency() {
+  return {
+    self: useStore(consoleSession.latency),
+    players: useStore(consoleSession.playersLatency),
+  };
 }
 
 let padSession: PadSession | null = null;

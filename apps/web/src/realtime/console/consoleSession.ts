@@ -1,5 +1,16 @@
-import type { RoomCode, RoomState } from "@nexplay/protocol";
+import type {
+  InputEvent,
+  PadLayoutAckData,
+  PadLayoutSendPayload,
+  RoomCode,
+  RoomState,
+} from "@nexplay/protocol";
 import { type ClientError, fail, ok, type Result } from "../errors";
+import {
+  applyLatencyReport,
+  LatencyMonitor,
+  type PlayersLatency,
+} from "../latency";
 import { isNewerRoomState } from "../roomState";
 import {
   type NexPlaySocket,
@@ -33,6 +44,12 @@ export type ConsoleSessionDeps = {
  */
 export class ConsoleSession {
   readonly store = createStore<ConsoleState>(IDLE_CONSOLE);
+  private readonly latencyMonitor = new LatencyMonitor();
+  /** The console's own RTT to the server (§10). */
+  readonly latency = this.latencyMonitor.store;
+  /** Each player's RTT, from the server's `rtt:report`. */
+  readonly playersLatency = createStore<PlayersLatency>({});
+  private readonly inputListeners = new Set<(event: InputEvent) => void>();
   private socket: NexPlaySocket | null = null;
   private credentials: Credentials | null = null;
 
@@ -105,6 +122,27 @@ export class ConsoleSession {
     return ok(undefined);
   }
 
+  /** Sets the controller of all or some players (§8). */
+  async sendLayout(
+    target: PadLayoutSendPayload["target"],
+    layout: PadLayoutSendPayload["layout"],
+  ): Promise<Result<PadLayoutAckData>> {
+    const socket = this.socket;
+    if (!socket || this.store.get().kind !== "active") {
+      return fail({ code: "NOT_ALLOWED" });
+    }
+    return request(socket, "pad:layout", { target, layout });
+  }
+
+  /**
+   * Calls `listener` for every `input:event`. Inputs are not kept in a store
+   * so that frequent inputs never re-render the page. Returns an unsubscribe.
+   */
+  onInput(listener: (event: InputEvent) => void): () => void {
+    this.inputListeners.add(listener);
+    return () => this.inputListeners.delete(listener);
+  }
+
   /** Leaves the room screen without closing the room (it can be resumed). */
   disconnect(): void {
     if (!this.socket && !this.credentials) return;
@@ -117,6 +155,7 @@ export class ConsoleSession {
     const socket = this.deps.createSocket("console");
     this.socket = socket;
     registerConsoleHandlers(socket, this.handlerContext);
+    this.latencyMonitor.attach(socket);
     return socket;
   }
 
@@ -124,6 +163,13 @@ export class ConsoleSession {
     store: this.store,
     roomCode: () => this.roomCode,
     resume: () => void this.resume(),
+    latencyReport: (report) =>
+      this.playersLatency.update((current) =>
+        applyLatencyReport(current, report),
+      ),
+    input: (event) => {
+      for (const listener of this.inputListeners) listener(event);
+    },
     end: (reason, options) => this.end(reason, options),
   };
 
@@ -197,6 +243,8 @@ export class ConsoleSession {
     const socket = this.socket;
     this.socket = null;
     this.credentials = null;
+    this.latencyMonitor.stop();
+    this.playersLatency.set({});
     if (socket) {
       socket.removeAllListeners();
       socket.disconnect();

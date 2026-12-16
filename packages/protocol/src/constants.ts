@@ -24,6 +24,8 @@ export const LIMITS = {
   hapticMaxStepMs: 500,
   hapticMaxTotalMs: 1_500,
   maxManifestLayouts: 16,
+  /** Highest RTT a client may report in `rtt:ping`. */
+  maxRttMs: 60_000,
 } as const;
 
 export const TIMEOUTS = {
@@ -33,6 +35,13 @@ export const TIMEOUTS = {
   heartbeatIntervalMs: 1_000,
   watchdogTimeoutMs: 5_000,
   rttPingIntervalMs: 2_000,
+  /**
+   * A ping without ack after this delay counts as a missed pong. Shorter than
+   * the interval, so a lost pong never delays the next ping.
+   */
+  rttPingTimeoutMs: 1_500,
+  /** A reported RTT older than this (3 pings) is unknown again. */
+  rttStaleMs: 6_000,
 } as const;
 
 export const CLIENT_ROLES = ["console", "pad"] as const;
