@@ -23,6 +23,7 @@ export const LIMITS = {
   hapticMaxEntries: 10,
   hapticMaxStepMs: 500,
   hapticMaxTotalMs: 1_500,
+  maxManifestLayouts: 16,
 } as const;
 
 export const TIMEOUTS = {
@@ -39,6 +40,48 @@ export const CLIENT_ROLES = ["console", "pad"] as const;
 export const ROOM_PHASES = ["lobby", "playing", "paused", "ended"] as const;
 
 export const LAYOUT_ORIENTATIONS = ["portrait", "landscape", "any"] as const;
+
+/** Area of the controller a component is placed in. Stacked in this order in portrait. */
+export const LAYOUT_ZONES = [
+  "top",
+  "left",
+  "center",
+  "right",
+  "bottom",
+] as const;
+
+/** Fixed palette: the platform owns the colors so contrast stays at 4.5:1 or more. */
+export const COMPONENT_VARIANTS = [
+  "primary",
+  "secondary",
+  "success",
+  "danger",
+  "neutral",
+] as const;
+
+export const COMPONENT_SIZES = ["sm", "md", "lg"] as const;
+
+/** Icon set shipped with the platform. Games cannot load their own images on the pad. */
+export const CONTROLLER_ICONS = [
+  "arrow-up",
+  "arrow-down",
+  "arrow-left",
+  "arrow-right",
+  "jump",
+  "fire",
+  "shield",
+  "action",
+  "check",
+  "close",
+  "pause",
+  "play",
+  "star",
+  "heart",
+  "bolt",
+  "hand",
+] as const;
+
+export const GAME_TYPES = ["action", "party", "other"] as const;
 
 export const HAPTIC_PRESETS = [
   "light",
