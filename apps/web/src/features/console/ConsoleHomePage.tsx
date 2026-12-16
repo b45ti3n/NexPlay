@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useConsoleSession } from "../../realtime";
 import { errorMessage } from "../../shared/errors/errorMessages";
+import { useDevMode, withDevMode } from "../../shared/routing/devMode";
 import { paths } from "../../shared/routing/paths";
 import { Button } from "../../shared/ui/Button";
 import { FullscreenButton } from "../../shared/ui/FullscreenButton";
@@ -15,6 +16,7 @@ import { JoinCodeForm } from "./components/JoinCodeForm";
 export function ConsoleHomePage() {
   const { session, state } = useConsoleSession();
   const navigate = useNavigate();
+  const devMode = useDevMode();
 
   // Coming back home lets go of the room that was open (not closed: its
   // players keep their seats until the console grace period ends).
@@ -24,7 +26,9 @@ export function ConsoleHomePage() {
 
   const createRoom = async () => {
     const created = await session.createRoom();
-    if (created.ok) navigate(paths.consoleRoom(created.data));
+    if (created.ok) {
+      navigate(withDevMode(paths.consoleRoom(created.data), devMode));
+    }
   };
   const creating = state.kind === "pending";
 

@@ -1,11 +1,15 @@
-import { TIMEOUTS } from "@nexplay/protocol";
+import { type Layout, TIMEOUTS } from "@nexplay/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../errors";
 import { a11y } from "../testing/fakeSocketServer";
 import { type PlayerSeat, Room } from "./room";
 
 function makeRoom() {
-  const events = { onChange: vi.fn(), onCloseRequest: vi.fn() };
+  const events = {
+    onChange: vi.fn(),
+    onCloseRequest: vi.fn(),
+    onLatencyReport: vi.fn(),
+  };
   const room = new Room("ABCDE", "console-socket", "console-token", events);
   return { room, events };
 }
@@ -21,6 +25,10 @@ function makeSeat(overrides: Partial<PlayerSeat> = {}): PlayerSeat {
     token: "player-token",
     socketId: null,
     timeout: null,
+    rtt: null,
+    layout: null,
+    layoutRev: 0,
+    lastSeq: null,
     ...overrides,
   };
 }
@@ -278,5 +286,103 @@ describe("Room", () => {
 
     expect(room.players.size).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+const layout: Layout = {
+  title: "Test",
+  orientation: "any",
+  components: [
+    {
+      type: "button",
+      id: "a",
+      label: "A",
+      zone: "center",
+      variant: "neutral",
+      size: "md",
+    },
+  ],
+};
+
+describe("Room layouts", () => {
+  it("sets the layout of every seat for 'all', and keeps it for later joiners", () => {
+    const { room } = makeRoom();
+    const first = room.addPlayer("Alex", "avatar-01", a11y, "s1");
+
+    const seats = room.setLayout("all", layout);
+
+    expect(seats).toEqual([first]);
+    expect(first).toMatchObject({ layout, layoutRev: 1 });
+    const late = room.addPlayer("Sam", "avatar-02", a11y, "s2");
+    expect(late).toMatchObject({ layout, layoutRev: 1 });
+    room.removeAll();
+  });
+
+  it("targets players by id, ignores unknown ids and duplicates", () => {
+    const { room } = makeRoom();
+    const alex = room.addPlayer("Alex", "avatar-01", a11y, "s1");
+    const sam = room.addPlayer("Sam", "avatar-02", a11y, "s2");
+
+    const seats = room.setLayout([alex.id, alex.id, "p_zzzz"], layout);
+
+    expect(seats).toEqual([alex]);
+    expect(alex.layoutRev).toBe(1);
+    expect(sam).toMatchObject({ layout: null, layoutRev: 0 });
+    expect(room.defaultLayout).toBeNull();
+    room.removeAll();
+  });
+});
+
+describe("Room latency", () => {
+  it("reports fresh RTTs, and null once stale or disconnected", () => {
+    const { room } = makeRoom();
+    const alex = room.addPlayer("Alex", "avatar-01", a11y, "s1");
+    const sam = room.addPlayer("Sam", "avatar-02", a11y, "s2");
+    room.recordConsoleRtt(10, 1_000);
+    room.recordPlayerRtt(alex.id, 30, 1_000);
+    room.recordPlayerRtt(sam.id, 50, 1_000);
+    room.handlePlayerDisconnect(sam.id, "s2");
+
+    expect(room.toLatencyReport(1_000 + TIMEOUTS.rttStaleMs)).toEqual({
+      console: 10,
+      players: [
+        { playerId: alex.id, rtt: 30 },
+        { playerId: sam.id, rtt: null },
+      ],
+    });
+    expect(room.toLatencyReport(1_001 + TIMEOUTS.rttStaleMs)).toEqual({
+      console: null,
+      players: [
+        { playerId: alex.id, rtt: null },
+        { playerId: sam.id, rtt: null },
+      ],
+    });
+    room.removeAll();
+  });
+
+  it("does not change rev when an RTT is recorded", () => {
+    const { room, events } = makeRoom();
+    const alex = room.addPlayer("Alex", "avatar-01", a11y, "s1");
+    const rev = room.rev;
+    events.onChange.mockClear();
+
+    room.recordPlayerRtt(alex.id, 30);
+    room.recordConsoleRtt(10);
+
+    expect(room.rev).toBe(rev);
+    expect(events.onChange).not.toHaveBeenCalled();
+    room.removeAll();
+  });
+
+  it("asks for a latency report every ping interval until removed", () => {
+    vi.useFakeTimers();
+    const { room, events } = makeRoom();
+
+    vi.advanceTimersByTime(TIMEOUTS.rttPingIntervalMs * 2);
+    expect(events.onLatencyReport).toHaveBeenCalledTimes(2);
+
+    room.removeAll();
+    vi.advanceTimersByTime(TIMEOUTS.rttPingIntervalMs * 2);
+    expect(events.onLatencyReport).toHaveBeenCalledTimes(2);
   });
 });

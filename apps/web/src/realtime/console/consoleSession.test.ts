@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "../storage";
 import { ack, flush, nack, socketFactory } from "../testing/fakeClientSocket";
 import { CODE, player, roomState, TOKEN } from "../testing/fixtures";
+import { LAYOUT } from "../testing/layout";
 import { ConsoleSession } from "./consoleSession";
 import { consoleStorage } from "./consoleStorage";
 
@@ -226,5 +227,77 @@ describe("end of the room", () => {
     expect(socket.requests("room:close")).toEqual([{}]);
     expect(storage.load(CODE)).toBeNull();
     expect(session.store.get()).toEqual({ kind: "idle", error: null });
+  });
+});
+
+describe("latency (§10)", () => {
+  it("measures its own RTT once connected", async () => {
+    const { session, socket } = await createdRoom();
+
+    expect(socket.requests("rtt:ping").length).toBeGreaterThan(0);
+    expect(session.latency.get().status).not.toBe("offline");
+  });
+
+  it("keeps each player's RTT from rtt:report, and forgets it on reset", async () => {
+    const { session, socket } = await createdRoom();
+
+    socket.serverEmit("rtt:report", {
+      console: 8,
+      players: [{ playerId: "p_ab12", rtt: 24 }],
+    });
+    expect(session.playersLatency.get()).toEqual({
+      p_ab12: { rtt: 24, average: 24, samples: [24] },
+    });
+
+    session.disconnect();
+    expect(session.playersLatency.get()).toEqual({});
+    expect(session.latency.get().status).toBe("offline");
+  });
+});
+
+describe("layouts and inputs", () => {
+  it("sendLayout sends pad:layout and returns who got it", async () => {
+    const { session, socket } = await createdRoom();
+    socket.respond("pad:layout", () => ack({ delivered: ["p_ab12"] }));
+
+    expect(await session.sendLayout("all", LAYOUT)).toEqual({
+      ok: true,
+      data: { delivered: ["p_ab12"] },
+    });
+    expect(socket.requests("pad:layout")).toEqual([
+      { target: "all", layout: LAYOUT },
+    ]);
+  });
+
+  it("sendLayout fails without a room", async () => {
+    const { session } = setup();
+
+    expect(await session.sendLayout("all", LAYOUT)).toMatchObject({
+      ok: false,
+      error: { code: "NOT_ALLOWED" },
+    });
+  });
+
+  it("passes input:event to listeners until they unsubscribe", async () => {
+    const { session, socket } = await createdRoom();
+    const listener = vi.fn();
+    const unsubscribe = session.onInput(listener);
+    const event = {
+      type: "button",
+      c: "a",
+      state: "down",
+      lr: 1,
+      seq: 0,
+      t: 1,
+      playerId: "p_ab12",
+      st: 2,
+    };
+
+    socket.serverEmit("input:event", event);
+    unsubscribe();
+    socket.serverEmit("input:event", event);
+
+    expect(listener).toHaveBeenCalledOnce();
+    expect(listener).toHaveBeenCalledWith(event);
   });
 });

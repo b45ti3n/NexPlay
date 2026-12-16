@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "../storage";
 import { ack, flush, nack, socketFactory } from "../testing/fakeClientSocket";
 import { A11Y, CODE, player, roomState, TOKEN } from "../testing/fixtures";
+import { LAYOUT } from "../testing/layout";
 import { PadSession } from "./padSession";
 import { padStorage } from "./padStorage";
 
@@ -185,5 +186,65 @@ describe("end of the seat", () => {
     socket.serverEmit("room:state", roomState({ rev: 2 }));
 
     expect(session.store.get()).toMatchObject({ room: { rev: 5 } });
+  });
+});
+
+describe("controller layout (§8)", () => {
+  it("keeps the layout of the join ack, then newer pad:layout events", async () => {
+    const { session, socket } = await joined();
+    expect(session.store.get()).toMatchObject({ layout: null, layoutRev: 0 });
+
+    socket.serverEmit("pad:layout", { layout: LAYOUT, layoutRev: 2 });
+    socket.serverEmit("pad:layout", {
+      layout: { ...LAYOUT, title: "Old" },
+      layoutRev: 1,
+    });
+
+    expect(session.store.get()).toMatchObject({
+      layout: { title: "Test controller" },
+      layoutRev: 2,
+    });
+  });
+});
+
+describe("PadSession.sendInput (§9)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("adds lr, an increasing seq and the phone's clock", async () => {
+    const { session, socket } = await joined();
+    socket.serverEmit("pad:layout", { layout: LAYOUT, layoutRev: 3 });
+    vi.useFakeTimers({ now: 7_000 });
+
+    expect(session.sendInput({ type: "button", c: "a", state: "down" })).toBe(
+      true,
+    );
+    session.sendInput({ type: "button", c: "a", state: "up" });
+
+    expect(socket.requests("input")).toEqual([
+      { type: "button", c: "a", state: "down", lr: 3, seq: 0, t: 7_000 },
+      { type: "button", c: "a", state: "up", lr: 3, seq: 1, t: 7_000 },
+    ]);
+  });
+
+  it("sends nothing without a layout or while offline", async () => {
+    const { session, socket } = await joined();
+    const press = { type: "button", c: "a", state: "down" } as const;
+
+    expect(session.sendInput(press)).toBe(false);
+    socket.serverEmit("pad:layout", { layout: LAYOUT, layoutRev: 1 });
+    socket.drop();
+    expect(session.sendInput(press)).toBe(false);
+    expect(socket.requests("input")).toEqual([]);
+  });
+});
+
+describe("latency (§10)", () => {
+  it("pings while connected and stops when the session is disposed", async () => {
+    const { session, socket } = await joined();
+    socket.respond("rtt:ping", () => ack({ st: 0 }));
+
+    expect(socket.requests("rtt:ping").length).toBeGreaterThan(0);
+    session.dispose();
+    expect(session.latency.get().status).toBe("offline");
   });
 });

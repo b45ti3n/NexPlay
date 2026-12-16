@@ -27,6 +27,7 @@ import type {
   PadLayoutReceivePayload,
   PrivateMessagePayload,
   RoomClosedPayload,
+  RttReportPayload,
 } from "./serverToClient";
 
 export type RoomCreateAckData = {
@@ -115,5 +116,6 @@ export interface ServerToClientEvents {
   haptic: (payload: HapticReceivePayload) => void;
   "input:event": (event: InputEvent) => void;
   kicked: (payload: KickedPayload) => void;
+  "rtt:report": (payload: RttReportPayload) => void;
   error: (error: ProtocolError) => void;
 }
