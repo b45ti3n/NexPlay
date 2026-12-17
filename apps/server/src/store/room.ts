@@ -91,7 +91,7 @@ export class Room {
   selectedGameId: string | null = null;
   game: { id: string; startedAt: number } | null = null;
   results: null = null;
-  notice: null = null;
+  notice: RoomState["notice"] = null;
 
   /** Last layout sent to `all`: the one a newly seated player gets. */
   defaultLayout: Layout | null = null;
@@ -301,6 +301,52 @@ export class Room {
     this.idleTimeout = setTimeout(() => {
       this.events.onCloseRequest(this, "Room had no activity for too long");
     }, TIMEOUTS.idleTimeoutMs);
+  }
+
+  /** `host:command selectGame` (§7): only between games. */
+  selectGame(gameId: string) {
+    if (this.phase === "playing" || this.phase === "paused") {
+      throw new AppError("NOT_ALLOWED", "A game is already running.");
+    }
+    this.selectedGameId = gameId;
+    this.notice = null;
+    this.changed();
+  }
+
+  /** `host:command start` (§7): starts the selected game from the lobby. */
+  startGame() {
+    if (this.phase !== "lobby") {
+      throw new AppError("NOT_ALLOWED", "A game is already running.");
+    }
+    if (!this.selectedGameId) {
+      throw new AppError("GAME_NOT_FOUND", "No game is selected.");
+    }
+    this.phase = "playing";
+    this.game = { id: this.selectedGameId, startedAt: Date.now() };
+    this.notice = null;
+    this.changed();
+  }
+
+  /** `host:command backToLobby` (§7): ends the game, players keep their seats. */
+  backToLobby() {
+    if (this.phase === "lobby") return;
+    this.endGame(null);
+  }
+
+  /** `game:crashed` (§14): back to the lobby, with a notice for the console. */
+  crashGame() {
+    if (this.phase !== "playing" && this.phase !== "paused") return;
+    this.endGame("GAME_CRASHED");
+  }
+
+  private endGame(notice: RoomState["notice"]) {
+    this.phase = "lobby";
+    this.game = null;
+    this.results = null;
+    this.notice = notice;
+    // The next game sends its own layout: newcomers must not get this one.
+    this.defaultLayout = null;
+    this.changed();
   }
 
   toRoomState(): RoomState {
