@@ -1,8 +1,11 @@
 import type { RoomState } from "@nexplay/protocol";
+import { useState } from "react";
 import type { ConsoleSession } from "../../../realtime";
+import { Button } from "../../../shared/ui/Button";
 import { InputLog } from "./InputLog";
 import { LatencyTable } from "./LatencyTable";
 import { LATENCY_TARGET_MS } from "./latencyFormat";
+import { TEST_LAYOUT } from "./testLayout";
 
 type DevOverlayProps = { session: ConsoleSession; room: RoomState };
 
@@ -29,6 +32,7 @@ export function DevOverlay({ session, room }: DevOverlayProps) {
             ms on a local network. Game frame time is not included yet. Averages
             cover the last 10 measurements.
           </p>
+          <TestLayoutButton session={session} />
           <details>
             <summary className="cursor-pointer font-display font-bold">
               Inputs
@@ -40,5 +44,28 @@ export function DevOverlay({ session, room }: DevOverlayProps) {
         </div>
       </details>
     </aside>
+  );
+}
+
+/** Sends TEST_LAYOUT to every phone, until games can send their own (#79). */
+function TestLayoutButton({ session }: { session: ConsoleSession }) {
+  const [status, setStatus] = useState("");
+
+  const send = async () => {
+    const sent = await session.sendLayout("all", TEST_LAYOUT);
+    setStatus(
+      sent.ok
+        ? `Sent to ${sent.data.delivered.length} phone(s).`
+        : `Not sent: ${sent.error.code}.`,
+    );
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button onClick={() => void send()}>Send a test layout</Button>
+      <span className="text-sm text-ink-muted" role="status">
+        {status}
+      </span>
+    </div>
   );
 }
