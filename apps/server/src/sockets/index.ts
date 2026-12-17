@@ -2,6 +2,8 @@ import { LIMITS } from "@nexplay/protocol";
 import type { FastifyInstance } from "fastify";
 import { Server } from "socket.io";
 import type { RoomManager } from "../store/roomManager.js";
+import { registerGameHandlers } from "./handlers/gamehandlers.js";
+import { registerHostHandlers } from "./handlers/hostHandlers.js";
 import { registerInputHandlers } from "./handlers/inputhandlers.js";
 import { registerLatencyHandlers } from "./handlers/latencyHandlers.js";
 import { registerPadHandlers } from "./handlers/padHandlers.js";
@@ -34,5 +36,7 @@ export function registerSocketEvents(
     registerLatencyHandlers(socket, roomManager);
     registerPadHandlers(io, socket, roomManager);
     registerInputHandlers(io, socket, roomManager);
+    registerHostHandlers(socket, roomManager);
+    registerGameHandlers(socket, roomManager);
   });
 }
