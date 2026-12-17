@@ -1,4 +1,6 @@
 import type { ClientRole } from "@nexplay/protocol";
+import { registerGameHandlers } from "../sockets/handlers/gamehandlers";
+import { registerHostHandlers } from "../sockets/handlers/hostHandlers";
 import { registerInputHandlers } from "../sockets/handlers/inputhandlers";
 import { registerLatencyHandlers } from "../sockets/handlers/latencyHandlers";
 import { registerPadHandlers } from "../sockets/handlers/padHandlers";
@@ -112,6 +114,8 @@ export class FakeSocketServer {
     registerLatencyHandlers(socket as never, this.roomManager);
     registerPadHandlers(this.asIo(), socket as never, this.roomManager);
     registerInputHandlers(this.asIo(), socket as never, this.roomManager);
+    registerHostHandlers(socket as never, this.roomManager);
+    registerGameHandlers(socket as never, this.roomManager);
     return socket;
   }
 
