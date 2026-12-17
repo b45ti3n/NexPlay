@@ -117,6 +117,7 @@ Closing rules (initial values, tunable by load tests):
 | `haptic`          | one pad          | vibration request                                |
 | `input:event`     | console          | validated player action                          |
 | `kicked`          | one pad          | the host removed this player                     |
+| `rtt:report`      | console          | each client's RTT, every 2 s (section 10)        |
 | `error`           | any              | asynchronous error (rate limit, etc.)            |
 
 ## 6. Room events: payloads
@@ -224,21 +225,68 @@ type Layout = {
   components: Component[];              // 1 to 12 items
 };
 
-type Component =
-  | { type: 'button';   id: string; label: string; icon?: string }
-  | { type: 'dpad';     id: string; label: string; directions: 4 | 8 }
-  | { type: 'joystick'; id: string; label: string; deadzone?: number }      // 0 to 0.5
-  | { type: 'text';     id: string; label: string; maxLength: number; submitLabel: string; placeholder?: string }
-  | { type: 'choice';   id: string; label: string; options: { id: string; label: string }[];
-                         min: number; max: number; submitLabel: string };   // max = 1 is single choice
+// Shared by every component. zone, variant and size are optional in a game's
+// layout; after parsing they are always set (defaults: 'center', 'neutral', 'md').
+type ComponentBase = {
+  id: string;
+  label: string;
+  zone?: 'top' | 'left' | 'center' | 'right' | 'bottom';
+  variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'neutral';
+  size?: 'sm' | 'md' | 'lg';
+};
+
+type Component = ComponentBase & (
+  | { type: 'button';   icon?: ControllerIcon }
+  | { type: 'dpad';     directions: 4 | 8 }
+  | { type: 'joystick'; deadzone?: number }      // 0 to 0.5
+  | { type: 'text';     maxLength: number; submitLabel: string; placeholder?: string }
+  | { type: 'choice';   options: { id: string; label: string }[];
+                        min: number; max: number; submitLabel: string }   // max = 1 is single choice
+);
+
+// Icon set shipped with the platform (CONTROLLER_ICONS in packages/protocol).
+type ControllerIcon =
+  | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'arrow-right'
+  | 'jump' | 'fire' | 'shield' | 'action' | 'check' | 'close'
+  | 'pause' | 'play' | 'star' | 'heart' | 'bolt' | 'hand';
 ```
 
 Rules:
 
 - `id` is unique within a layout. `label` is **mandatory** on every component (accessible name for VoiceOver and TalkBack).
-- Layout size limits: at most 12 components, `text.maxLength` at most 60, `choice` at most 12 options, serialized layout at most 8 KB.
+- Layout size limits: at most 12 components, at most 16 layouts per manifest, `text.maxLength` at most 60, `choice` at most 12 options, serialized layout at most 8 KB.
 - `target: PlayerId[]` allows a **different layout per player** (e.g. a card hand for one player only). The server stores the active layout of each player: it is used to validate inputs and is resent on reconnection.
 - Switching the layout during a game (vote screen, then joystick) is just another `pad:layout`.
+- The ack's `delivered` lists the targeted players that were connected and got the layout now. A disconnected player gets it back when it rejoins (section 11). Unknown player ids in `target` are ignored.
+- A layout sent to `'all'` is also kept as the room's layout: a player who joins later gets it in the `room:join` ack (`layoutRev: 1`).
+
+### Customization
+
+Game creators place and style components, but the platform owns the final rendering so that accessibility stays guaranteed.
+
+- **Zones**: in landscape, `left`, `center` and `right` are side by side between `top` and `bottom` (e.g. joystick on the left, buttons on the right). In portrait the zones are stacked in the order `top`, `left`, `center`, `right`, `bottom`. A `landscape` layout shows a hint to rotate the phone but stays usable in portrait: the orientation is never locked (WCAG 1.3.4).
+- **Variants**: a fixed palette, never free colors. The platform picks the colors for the current theme with a contrast of at least 4.5:1, so a variant never carries information on its own: `label` (and `icon`) stay mandatory.
+- **Sizes**: `sm`, `md`, `lg` scale the touch target. `sm` is still at least 44 × 44 CSS px.
+- **Icons**: only names from the platform icon set. Games cannot send image URLs to the pads.
+
+### Layouts in the game manifest
+
+A game declares its layouts by name in `games/<id>/manifest.json` (`GameManifestSchema` in `packages/protocol`). They are validated when the catalog is built.
+
+```jsonc
+"controller": {
+  "layouts": {                     // 1 to 16 named layouts, names: lowercase, digits, '-'
+    "play": { "title": "Pilotage", "orientation": "landscape", "components": [ ... ] },
+    "vote": { "title": "Vote",     "orientation": "portrait",  "components": [ ... ] }
+  },
+  "defaultLayout": "play",         // must be a key of layouts
+  "privateMessages": false,
+  "haptics": true
+}
+```
+
+- When the game starts, the console sends `defaultLayout` to every player, so a pad never shows an empty screen while the game loads.
+- The game switches layout through the SDK with a name from the manifest or a full `Layout` built at runtime (e.g. a card hand per player). The console resolves the name to the full layout before sending `pad:layout`: the server only ever sees full layouts.
 
 ## 9. Inputs, private messages, haptics
 
@@ -278,9 +326,11 @@ type InputEvent = Input & {
 - `lr` is the `layoutRev` the phone was displaying. Inputs with an old `lr` (sent just before a layout switch) are dropped.
 - `c` is the component `id`. The server checks that it exists in the player's active layout **and** that `type` matches it.
 - Value checks: joystick vector is clamped to length 1; `text.value` length at most the component's `maxLength`; `choice.selected` ids must exist and respect `min` / `max`; `dpad.dir` must respect `directions`.
-- `text` values are filtered by the server (profanity masked). If something was masked, `filtered: true`.
+- `text` values are filtered by the server (profanity masked). If something was masked, `filtered: true`. _Not implemented yet: `filtered` is never set._
 - `seq` increases per player. For continuous types (`joystick`, `dpad`), older `seq` values than the last forwarded one are dropped.
 - Phones should send joystick values at most ~30 times per second and only when the value changed, plus a final `x: 0, y: 0` on release.
+- `t` is the phone's clock when the input was sent; `st` is the server's clock when it was received. The server passes `t` through untouched and never compares it with `st` (section 10).
+- An input with an old `lr`, or an out-of-order continuous input, is dropped silently. A payload that fails the schema gets an `error` with `INVALID_MESSAGE`. An input the layout does not allow (unknown `c`, wrong `type`, invalid value) gets an `error` with `NOT_ALLOWED`. A reconnected phone may start `seq` from 0 again.
 
 ### Private message
 
@@ -320,14 +370,24 @@ Sent by the phone at `room:join` and changed with `player:update`. They are part
 ```ts
 // rtt:ping  (pad or console → server), ack data: { st: number }
 {
-  t: number;
+  t: number;     // client clock when sent
+  rtt?: number;  // RTT measured on the previous ping, 0 to 60 000 ms
+}
+
+// rtt:report  (server → console), every 2 s
+{
+  console: number | null,                               // null: unknown
+  players: { playerId: PlayerId, rtt: number | null }[]
 }
 ```
 
-- Each client pings every 2 s and keeps the last RTT (round trip time = `Date.now() - t` when the ack arrives). The server also tracks each player's RTT in memory.
+- Each client pings every 2 s (`rttPingIntervalMs`) while connected and keeps the last RTT (round trip time = `Date.now() - t` when the ack arrives). The ack is the pong. Only one ping is in flight at a time.
+- **Missing or late pongs**: an ack later than 1.5 s (`rttPingTimeoutMs`) is ignored and counts as missed. After 2 missed pongs in a row the client's RTT is unknown (`null`) until a pong comes back.
+- Each ping carries the RTT measured on the previous one (omitted when unknown), so the server tracks every client's RTT in memory. A value older than 6 s (`rttStaleMs`), or of a disconnected client, is reported as `null`.
+- The server sends `rtt:report` to the console only. Latency never changes `rev` and is not part of `room:state`, so it adds no traffic to gameplay messages.
 - Pad and console clocks differ, so they are never subtracted. In **developer mode**, the end-to-end input latency is _estimated_:
   `RTT_pad / 2 + RTT_console / 2 + frame time of the game`.
-- The developer overlay shows RTT per player, the estimate, and a rolling average. The target is below 100 ms on a local network.
+- The developer overlay shows RTT per player, the estimate, and a rolling average. The target is below 100 ms on a local network. It is turned on with `?dev` in the console URL (e.g. `/console?dev`, kept when the console opens a room), so it measures real phones on the real network.
 - For a measured value (not an estimate) in tests, the load-test bots and the Playwright end-to-end test run in the same machine, where clocks are shared.
 
 ## 11. Reconnection

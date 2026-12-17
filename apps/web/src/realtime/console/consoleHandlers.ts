@@ -1,4 +1,4 @@
-import type { RoomCode } from "@nexplay/protocol";
+import type { InputEvent, RoomCode, RttReportPayload } from "@nexplay/protocol";
 import { fromConnectError } from "../errors";
 import { listen } from "../listen";
 import { isNewerRoomState } from "../roomState";
@@ -13,6 +13,10 @@ export type ConsoleHandlerContext = {
   roomCode(): RoomCode | null;
   /** Sends `room:resume` if the session holds a console token. */
   resume(): void;
+  /** Per-player RTT from the server (§10). */
+  latencyReport(report: RttReportPayload): void;
+  /** A validated player action (§9). */
+  input(event: InputEvent): void;
   /** Disconnects for good and records why. `forget` drops the stored token. */
   end(
     reason: ConsoleEndReason,
@@ -35,6 +39,10 @@ export function registerConsoleHandlers(
         : current,
     );
   });
+
+  listen(socket, "rtt:report", (report) => ctx.latencyReport(report));
+
+  listen(socket, "input:event", (event) => ctx.input(event));
 
   listen(socket, "room:closed", () => {
     ctx.end("closed", { forget: true });

@@ -15,6 +15,7 @@ export class FakeClientSocket {
   onConnect: "connect" | Error | "pending" = "connect";
   private readonly listeners = new Map<string, Set<Listener>>();
   private readonly responders = new Map<string, Responder>();
+  private nextTimeoutMs: number | null = null;
 
   // --- socket.io-client API used by the sessions ---
   on(event: string, listener: Listener) {
@@ -46,16 +47,36 @@ export class FakeClientSocket {
     if (wasConnected) this.fire("disconnect", "io client disconnect");
     return this;
   }
-  timeout(_ms: number) {
+  timeout(ms: number) {
+    this.nextTimeoutMs = ms;
     return this;
   }
   emitWithAck(event: string, payload: unknown): Promise<unknown> {
     this.sent.push({ event, payload });
+    const timeoutMs = this.nextTimeoutMs;
+    this.nextTimeoutMs = null;
     const responder = this.responders.get(event);
     if (!responder) {
       return Promise.reject(new Error("operation has timed out"));
     }
-    return Promise.resolve(responder(payload));
+    const answer = Promise.resolve(responder(payload));
+    if (timeoutMs === null) return answer;
+    // Like Socket.IO: an ack later than the timeout is dropped.
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error("operation has timed out")),
+        timeoutMs,
+      );
+      void answer.then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      });
+    });
+  }
+  /** Fire-and-forget events (no ack). */
+  emit(event: string, payload: unknown) {
+    this.sent.push({ event, payload });
+    return this;
   }
 
   // --- server side, for tests ---

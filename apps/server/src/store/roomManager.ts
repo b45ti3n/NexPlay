@@ -21,6 +21,7 @@ export class RoomManager {
     const room = new Room(code, consoleSocketId, generateConsoleToken(), {
       onChange: this.scheduleBroadcast,
       onCloseRequest: this.close,
+      onLatencyReport: this.sendLatencyReport,
     });
     this.rooms.set(code, room);
     return room;
@@ -38,6 +39,12 @@ export class RoomManager {
       if (this.rooms.get(room.code) !== room) return;
       this.io.to(room.code).emit("room:state", room.toRoomState());
     });
+  };
+
+  /** Per-player latency goes to the console only (§10). */
+  private sendLatencyReport = (room: Room) => {
+    if (this.rooms.get(room.code) !== room || !room.consoleConnected) return;
+    this.io.to(room.consoleSocketId).emit("rtt:report", room.toLatencyReport());
   };
 
   close = (room: Room, reason: string | undefined) => {

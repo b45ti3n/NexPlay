@@ -1,6 +1,8 @@
 import type {
   A11yPrefs,
   AvatarId,
+  InputPayload,
+  Layout,
   PlayerId,
   RoomState,
 } from "@nexplay/protocol";
@@ -35,6 +37,9 @@ export type PadState =
       kind: "joined";
       playerId: PlayerId;
       room: RoomState;
+      /** Controller to display, null until the console sends one (§8). */
+      layout: Layout | null;
+      layoutRev: number;
       link: "online" | "reconnecting";
       /** Last asynchronous `error` from the server (any code but REPLACED). */
       notice: ClientError | null;
@@ -49,3 +54,10 @@ export const EMPTY_FORM: PadFormState = {
   error: null,
   profile: null,
 };
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
+/** An input as the controller builds it; the session adds `lr`, `seq`, `t`. */
+export type InputDraft = DistributiveOmit<InputPayload, "lr" | "seq" | "t">;

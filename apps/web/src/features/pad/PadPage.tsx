@@ -8,10 +8,26 @@ import { Lead, PageTitle } from "../../shared/ui/typography";
 import { EndedView } from "./components/EndedView";
 import { JoinedView } from "./components/JoinedView";
 import { JoinForm } from "./components/JoinForm";
+import { ControllerView } from "./controller/ControllerView";
 
-/** `/pad/:code`: the phone joins the room, then stays seated in it. */
+/**
+ * `/pad/:code`: the phone joins the room, then stays seated in it and turns
+ * into a controller when the game sends a layout.
+ */
 export function PadPage({ code }: { code: RoomCode }) {
   const { session, state } = usePadSession(code);
+
+  // Once the game sends a layout, the whole screen becomes the controller.
+  if (state.kind === "joined" && state.layout) {
+    return (
+      <ControllerView
+        layout={state.layout}
+        onInput={(draft) => session.sendInput(draft)}
+        onLeave={() => void session.leave()}
+        state={state}
+      />
+    );
+  }
 
   return (
     <AppShell actions={<Pill>Room {code}</Pill>}>

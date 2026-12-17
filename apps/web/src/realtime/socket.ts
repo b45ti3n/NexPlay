@@ -72,16 +72,18 @@ export type RequestData<E extends RequestEventName> = Parameters<
 
 /**
  * Sends a request and waits for its ack (§1). The ack's error becomes a
- * ClientError; no ack within ACK_TIMEOUT_MS becomes TIMEOUT.
+ * ClientError; no ack within `timeoutMs` (default ACK_TIMEOUT_MS) becomes
+ * TIMEOUT.
  */
 export async function request<E extends RequestEventName>(
   socket: NexPlaySocket,
   event: E,
   payload: RequestPayload<E>,
+  { timeoutMs = ACK_TIMEOUT_MS }: { timeoutMs?: number } = {},
 ): Promise<Result<RequestData<E>>> {
   // timeout() returns the same socket with a timeout flag; its typings
   // rewrite the ack signature, so the plain typed socket is used to emit.
-  const timed = socket.timeout(ACK_TIMEOUT_MS) as unknown as NexPlaySocket;
+  const timed = socket.timeout(timeoutMs) as unknown as NexPlaySocket;
   let ack: Ack<RequestData<E>>;
   try {
     ack = await (

@@ -32,6 +32,15 @@ export function registerPadHandlers(
     );
   });
 
+  // §8: a newer layout replaces the displayed one.
+  listen(socket, "pad:layout", ({ layout, layoutRev }) => {
+    ctx.store.update((current) =>
+      current.kind === "joined" && layoutRev >= current.layoutRev
+        ? { ...current, layout, layoutRev }
+        : current,
+    );
+  });
+
   listen(socket, "room:closed", () => {
     ctx.end("closed", { forget: true });
   });

@@ -45,6 +45,15 @@ export const KickedPayloadSchema = z.object({
 });
 export type KickedPayload = z.infer<typeof KickedPayloadSchema>;
 
+const RttValueSchema = z.number().nonnegative().nullable();
+
+/** Last RTT the server knows for each client of the room, null if unknown (§10). */
+export const RttReportPayloadSchema = z.object({
+  console: RttValueSchema,
+  players: z.array(z.object({ playerId: PlayerIdSchema, rtt: RttValueSchema })),
+});
+export type RttReportPayload = z.infer<typeof RttReportPayloadSchema>;
+
 export const S2C_SCHEMAS = {
   "room:state": RoomStateSchema,
   "room:closed": RoomClosedPayloadSchema,
@@ -53,6 +62,7 @@ export const S2C_SCHEMAS = {
   haptic: HapticReceivePayloadSchema,
   "input:event": InputEventSchema,
   kicked: KickedPayloadSchema,
+  "rtt:report": RttReportPayloadSchema,
   error: ProtocolErrorSchema,
 } as const;
 

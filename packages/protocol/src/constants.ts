@@ -23,6 +23,9 @@ export const LIMITS = {
   hapticMaxEntries: 10,
   hapticMaxStepMs: 500,
   hapticMaxTotalMs: 1_500,
+  maxManifestLayouts: 16,
+  /** Highest RTT a client may report in `rtt:ping`. */
+  maxRttMs: 60_000,
 } as const;
 
 export const TIMEOUTS = {
@@ -32,6 +35,13 @@ export const TIMEOUTS = {
   heartbeatIntervalMs: 1_000,
   watchdogTimeoutMs: 5_000,
   rttPingIntervalMs: 2_000,
+  /**
+   * A ping without ack after this delay counts as a missed pong. Shorter than
+   * the interval, so a lost pong never delays the next ping.
+   */
+  rttPingTimeoutMs: 1_500,
+  /** A reported RTT older than this (3 pings) is unknown again. */
+  rttStaleMs: 6_000,
 } as const;
 
 export const CLIENT_ROLES = ["console", "pad"] as const;
@@ -39,6 +49,48 @@ export const CLIENT_ROLES = ["console", "pad"] as const;
 export const ROOM_PHASES = ["lobby", "playing", "paused", "ended"] as const;
 
 export const LAYOUT_ORIENTATIONS = ["portrait", "landscape", "any"] as const;
+
+/** Area of the controller a component is placed in. Stacked in this order in portrait. */
+export const LAYOUT_ZONES = [
+  "top",
+  "left",
+  "center",
+  "right",
+  "bottom",
+] as const;
+
+/** Fixed palette: the platform owns the colors so contrast stays at 4.5:1 or more. */
+export const COMPONENT_VARIANTS = [
+  "primary",
+  "secondary",
+  "success",
+  "danger",
+  "neutral",
+] as const;
+
+export const COMPONENT_SIZES = ["sm", "md", "lg"] as const;
+
+/** Icon set shipped with the platform. Games cannot load their own images on the pad. */
+export const CONTROLLER_ICONS = [
+  "arrow-up",
+  "arrow-down",
+  "arrow-left",
+  "arrow-right",
+  "jump",
+  "fire",
+  "shield",
+  "action",
+  "check",
+  "close",
+  "pause",
+  "play",
+  "star",
+  "heart",
+  "bolt",
+  "hand",
+] as const;
+
+export const GAME_TYPES = ["action", "party", "other"] as const;
 
 export const HAPTIC_PRESETS = [
   "light",
